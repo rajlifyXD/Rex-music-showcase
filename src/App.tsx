@@ -40,12 +40,6 @@ function AlbumArt({ tone = 'wine', className = '' }: { tone?: string; className?
   )
 }
 
-function MiniWave({ playing }: { playing: boolean }) {
-  return <span className={playing ? 'mini-wave is-playing' : 'mini-wave'} aria-hidden="true">
-    {Array.from({ length: 4 }, (_, index) => <i key={index} />)}
-  </span>
-}
-
 function LyricLines({ compact = false }: { compact?: boolean }) {
   const [active, setActive] = useState(0)
   useEffect(() => {
@@ -486,3 +480,5 @@ function App() {
     </div>
   )
 }
+
+export default App
