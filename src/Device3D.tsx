@@ -507,7 +507,8 @@ export default function Device3D({ screen: requestedScreen = 'home', className =
       else if (screenRef.current === 'library' && y > 270 && y < 690) changeScreen('player')
       else if (screenRef.current === 'lyrics' && y < 180) changeScreen('player')
       else if (screenRef.current === 'player') {
-        if (y > 805 && y < 935) setPlaying(value => !value)
+        if (y > 650 && y < 730 && x > 390) setLiked(value => !value)
+        else if (y > 805 && y < 935) setPlaying(value => !value)
         else if (y > 940) changeScreen('lyrics')
       } else if (screenRef.current === 'settings' && y > 785 && y < 880) {
         setQuality(value => value === 'Balanced' ? 'High' : value === 'High' ? 'Data Saver' : 'Balanced')
