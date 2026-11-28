@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import {
-  ArrowDown, ArrowUpRight, AudioLines, Disc3, Headphones,
+  ArrowDown, ArrowUpRight, AudioLines, Headphones,
   Heart, Library, Menu, Search, Settings2, X
 } from 'lucide-react'
 import Device3D, { type RexScreen } from './Device3D'
