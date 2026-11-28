@@ -1,10 +1,10 @@
 # Media assets
 
-Place approved REX screenshots, logos, and campaign video assets in this directory.
+Place approved REX screenshots, logos, and campaign video assets here.
 
 Suggested structure:
-- `screens/` — original app screenshots (keep originals)
+- `screens/` — original app screenshots
 - `video/` — optimized MP4/WebM campaign clips
 - `images/` — logos and still imagery
 
-The current website uses CSS-built interface mockups and abstract artwork while awaiting the final supplied screenshots and Higgsfield exports.
+The current site uses CSS-built device mockups and abstract artwork pending final screenshot and campaign media integration.
