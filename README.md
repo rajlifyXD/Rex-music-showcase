@@ -1,26 +1,19 @@
 # REX — Music Showcase
 
-An independent editorial showcase for REX Music, inspired by immersive WebGL-led product storytelling.
+A standalone editorial showcase for REX Music, built around the visual language of the production app.
 
 ## Stack
 - React + TypeScript + Vite
-- Three.js procedural 3D smartphone (no mockup images)
-- CanvasTexture interface rendered directly onto the phone screen
+- Three.js procedural phone model and CanvasTexture screen
 - GSAP + ScrollTrigger
 - Lucide icons
 
 ## Run locally
-```bash
 npm install
 npm run dev
-```
 
-## Production build
-```bash
+## Verify
+npm test
 npm run build
-npm run preview
-```
 
-Drag or move over the phone to rotate the 3D model. Tap the on-screen navigation and featured content to change screens. The sticky chapter experience changes the phone UI as the visitor scrolls.
-
-This standalone prototype is not connected to REX's production playback backend.
+The showcase uses the production REX palette (#E44765 accent on #09090B), dark translucent surfaces, rose-tinted highlights and app-like interface fragments. The 3D phone uses a custom UV-normalized canvas texture. Its screen UI is a local interactive prototype and is not connected to the production playback backend.

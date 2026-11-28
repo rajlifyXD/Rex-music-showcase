@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import {
-  ArrowDown, ArrowUpRight, AudioLines, Headphones,
-  Heart, Library, Menu, Search, Settings2, X
+  ArrowDown, ArrowUpRight, AudioLines, ChevronRight, Clock3, Headphones,
+  Heart, Library, ListMusic, Menu, Search, Settings2, X
 } from 'lucide-react'
 import Device3D, { type RexScreen } from './Device3D'
 
@@ -18,7 +18,7 @@ const chapters: { id: string; number: string; label: string; heading: string; co
 
 function Artwork({ variant = 0, className = '' }: { variant?: number; className?: string }) {
   const names = ['AFTER HOURS', 'AMERICAN WEDDING', 'SOS', 'HOTEL CALIFORNIA']
-  return <div className={'artwork artwork-' + variant + ' ' + className} aria-label={names[variant] || 'REX album artwork'}>
+  return <div className={'artwork artwork-' + variant + ' ' + className} role="img" aria-label={names[variant] || 'REX album artwork'}>
     <span className="artwork-halo"/>
     <span className="artwork-orbit"/>
     <span className="artwork-cut artwork-cut-one"/>
