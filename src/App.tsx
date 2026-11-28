@@ -1,484 +1,283 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, AudioLines, Check, ChevronLeft,
-  ChevronRight, Clock3, Disc3, Heart, Home, Library, ListMusic, Maximize2,
-  Menu, MoreHorizontal, Pause, Play, Plus, Repeat2, RotateCw, Search,
-  Settings, Shuffle, SlidersHorizontal, Sparkles, SkipBack, SkipForward,
-  Volume2, Waves, X
+  ArrowDown, ArrowUpRight, AudioLines, Disc3, Headphones,
+  Heart, Library, Menu, Search, Settings2, X
 } from 'lucide-react'
+import Device3D, { type RexScreen } from './Device3D'
 
 gsap.registerPlugin(ScrollTrigger)
 
-type Screen = 'home' | 'library' | 'search' | 'settings' | 'lyrics' | 'player'
-type Track = { title: string; artist: string; kind: string; tone: string }
-const tracks: Track[] = [
-  { title: 'After Hours', artist: 'The Weeknd', kind: 'Song', tone: 'wine' },
-  { title: 'Snooze', artist: 'SZA', kind: 'Song', tone: 'gold' },
-  { title: 'American Wedding', artist: 'dopu', kind: 'Song', tone: 'mono' },
-  { title: 'Hotel California', artist: 'Eagles', kind: 'Album', tone: 'ember' },
-]
-const lyricLines = [
-  'Somewhere in the afterglow',
-  'A little light keeps finding me',
-  'And every road is turning gold',
-  'I let the quiet carry me',
+const chapters: { id: string; number: string; label: string; heading: string; copy: string; screen: RexScreen }[] = [
+  { id: 'home', number: '01', label: 'THE HOME SCREEN', heading: 'Pick up where the feeling left off.', copy: 'A familiar place for the songs you come back to. Your next listen is never more than a moment away.', screen: 'home' },
+  { id: 'library', number: '02', label: 'YOUR COLLECTION', heading: 'Everything you keep, close.', copy: 'Liked songs, playlists and albums, gathered into a library that feels like yours.', screen: 'library' },
+  { id: 'lyrics', number: '03', label: 'IN EVERY WORD', heading: 'Stay with the line.', copy: 'Synced lyrics move with the song. A little space around the words, so you can stay inside the moment.', screen: 'lyrics' },
+  { id: 'settings', number: '04', label: 'YOUR LISTENING', heading: 'Set it to your rhythm.', copy: 'Choose your audio quality, playback behaviour and lyric display. Make the small things feel right.', screen: 'settings' },
 ]
 
-function AlbumArt({ tone = 'wine', className = '' }: { tone?: string; className?: string }) {
-  return (
-    <div className={'album-art art-' + tone + ' ' + className}>
-      <span className="art-orbit art-orbit-a" />
-      <span className="art-orbit art-orbit-b" />
-      <span className="art-sun" />
-      <span className="art-ridge art-ridge-a" />
-      <span className="art-ridge art-ridge-b" />
-      <span className="art-ridge art-ridge-c" />
-      <span className="art-grain" />
-    </div>
-  )
+function Artwork({ variant = 0, className = '' }: { variant?: number; className?: string }) {
+  return <div className={'artwork artwork-' + variant + ' ' + className}>
+    <span className="artwork-sun"/>
+    <span className="artwork-ridge artwork-ridge-one"/>
+    <span className="artwork-ridge artwork-ridge-two"/>
+    <span className="artwork-ridge artwork-ridge-three"/>
+    <span className="artwork-noise"/>
+  </div>
 }
 
-function LyricLines({ compact = false }: { compact?: boolean }) {
-  const [active, setActive] = useState(0)
-  useEffect(() => {
-    const timer = window.setInterval(() => setActive(value => (value + 1) % lyricLines.length), 2800)
-    return () => window.clearInterval(timer)
-  }, [])
-  return (
-    <div className={compact ? 'lyric-lines compact' : 'lyric-lines'}>
-      {lyricLines.map((line, index) => (
-        <p key={line} className={index === active ? 'lyric-line active' : 'lyric-line'}>
-          {line.split(' ').map((word, wordIndex) => (
-            <span key={word + wordIndex} style={{ transitionDelay: index === active ? wordIndex * 65 + 'ms' : '0ms' }}>{word} </span>
-          ))}
-        </p>
-      ))}
+function Marquee() {
+  return <div className="marquee" aria-label="Your music. Your space. Your REX.">
+    <div className="marquee-track">
+      {Array.from({ length: 4 }, (_, i) => <span key={i}>YOUR MUSIC <i>✳</i> YOUR SPACE <i>✳</i> YOUR REX <i>✳</i> LISTEN DIFFERENTLY <i>✳</i></span>)}
     </div>
-  )
+  </div>
 }
 
-function Device({
-  initialScreen = 'home',
-  className = '',
-  label,
-  onScreenChange,
-}: {
-  initialScreen?: Screen
-  className?: string
-  label?: string
-  onScreenChange?: (screen: Screen) => void
-}) {
-  const [screen, setScreen] = useState<Screen>(initialScreen)
-  const [playing, setPlaying] = useState(true)
-  const [liked, setLiked] = useState(true)
-  const [quality, setQuality] = useState('Balanced')
-  const [autoplay, setAutoplay] = useState(true)
-  const [lyricsFollow, setLyricsFollow] = useState(true)
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('All')
-  const [libraryTab, setLibraryTab] = useState('Music')
-  const [newPlaylist, setNewPlaylist] = useState(false)
-  const [trackIndex, setTrackIndex] = useState(0)
-  const [progress, setProgress] = useState(41)
-  const [volume, setVolume] = useState(72)
-  const rotor = useRef<HTMLDivElement>(null)
-
-  useEffect(() => { setScreen(initialScreen) }, [initialScreen])
-  const navigate = (next: Screen) => {
-    setScreen(next)
-    onScreenChange?.(next)
-  }
-  const spin = () => {
-    if (!rotor.current) return
-    gsap.killTweensOf(rotor.current)
-    gsap.set(rotor.current, { rotationY: 0 })
-    gsap.to(rotor.current, { rotationY: 360, duration: 1.35, ease: 'power3.inOut' })
-  }
-  const tilt = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'touch') return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const x = (event.clientX - rect.left) / rect.width - .5
-    const y = (event.clientY - rect.top) / rect.height - .5
-    const target = event.currentTarget.querySelector<HTMLElement>('.device-tilt')
-    if (target) target.style.transform = 'rotateX(' + (-y * 9) + 'deg) rotateY(' + (x * 13) + 'deg)'
-  }
-  const resetTilt = (event: PointerEvent<HTMLDivElement>) => {
-    const target = event.currentTarget.querySelector<HTMLElement>('.device-tilt')
-    if (target) target.style.transform = ''
-  }
-  const currentTrack = tracks[trackIndex]
-  const changeTrack = (direction: number) => {
-    setTrackIndex(value => (value + direction + tracks.length) % tracks.length)
-    setProgress(0)
-    setPlaying(true)
-  }
-  const filteredTracks = tracks.filter(track => {
-    const matchesQuery = (track.title + ' ' + track.artist).toLowerCase().includes(query.toLowerCase())
-    const matchesFilter = filter === 'All' || track.kind === filter.slice(0, -1)
-    return matchesQuery && matchesFilter
-  })
-
-  return (
-    <div className={'device-wrap ' + className} onPointerMove={tilt} onPointerLeave={resetTilt}>
-      <div className="device-tilt">
-        <div className="device-rotor" ref={rotor}>
-          <div className="device-hardware">
-            <div className="device-bezel">
-              <div className="phone-status">
-                <span>9:41</span><span className="status-icons">◔ ◉ ▮ <span>⌁</span></span>
-              </div>
-              <div className="phone-island"><i /></div>
-              <div className="phone-viewport">
-                <div className="phone-app">
-                  {screen === 'home' && <>
-                    <div className="phone-page home-page">
-                      <div className="phone-brand-row"><b>REX<span className="brand-underscore">_</span></b><button className="avatar-button" aria-label="Profile">r.</button></div>
-                      <div className="phone-greeting">GOOD EVENING,</div>
-                      <h2 className="phone-hello">Threerex<span>.</span></h2>
-                      <p className="phone-prompt">What are we listening to today?</p>
-                      <button className="featured-track" onClick={() => navigate('player')}>
-                        <AlbumArt tone="wine" />
-                        <span className="featured-shade" />
-                        <span className="featured-copy"><small>PICK UP WHERE YOU LEFT OFF</small><b>After Hours</b><i>The Weeknd</i><span className="featured-play"><Play size={12} fill="currentColor" /> Play now</span></span>
-                      </button>
-                      <div className="phone-shortcuts">
-                        <button onClick={() => navigate('library')}><span><Heart size={18}/></span><b>Liked songs</b><small>2 saved tracks</small><ChevronRight size={14}/></button>
-                        <button onClick={() => navigate('library')}><span><ListMusic size={18}/></span><b>Your playlists</b><small>0 collections</small><ChevronRight size={14}/></button>
-                      </div>
-                      <div className="phone-row-title"><b>Recently played</b><button onClick={() => navigate('library')}>See all <ArrowRight size={12}/></button></div>
-                      <div className="phone-album-row">
-                        <button onClick={() => navigate('player')}><AlbumArt tone="mono"/><b>American Wedding</b><small>dopu</small></button>
-                        <button onClick={() => navigate('player')}><AlbumArt tone="ember"/><b>Hotel California</b><small>Eagles</small></button>
-                        <button onClick={() => navigate('player')}><AlbumArt tone="gold"/><b>Snooze</b><small>SZA</small></button>
-                      </div>
-                    </div>
-                  </>}
-                  {screen === 'library' && <>
-                    <div className="phone-page library-page">
-                      <div className="phone-title-row"><h2>Library</h2><button className="round-quiet" onClick={() => navigate('search')}><Search size={16}/></button></div>
-                      <div className="phone-segment">{['Music','Playlists','Albums','Artists'].map(tab => <button key={tab} className={libraryTab === tab ? 'selected' : ''} onClick={() => setLibraryTab(tab)}>{tab}</button>)}</div>
-                      {libraryTab === 'Music' && <>
-                        <button className="library-entry" onClick={() => { setLiked(true); navigate('player') }}><span className="library-entry-icon"><Heart/></span><span><b>Liked Songs</b><small>2 songs</small></span><ChevronRight/></button>
-                        <button className="library-entry" onClick={() => navigate('player')}><span className="library-entry-icon"><Clock3/></span><span><b>Recently Played</b><small>15 songs</small></span><ChevronRight/></button>
-                      </>}
-                      {libraryTab === 'Playlists' && <>
-                        <div className="phone-row-title playlist-title"><b>Your Playlists</b><button onClick={() => setNewPlaylist(!newPlaylist)}><Plus size={15}/> New</button></div>
-                        <button className="library-entry playlist-entry" onClick={() => navigate('player')}><span className="library-entry-icon"><Disc3/></span><span><b>English</b><small>0 songs</small></span><MoreHorizontal/></button>
-                        {newPlaylist && <div className="library-note"><span>NEW PLAYLIST</span><b>Your next collection starts here.</b><p>This showcase preview keeps playlist creation local.</p></div>}
-                      </>}
-                      {libraryTab === 'Albums' && <div className="library-album-grid">
-                        {tracks.filter(track => track.kind === 'Album' || track.title === 'After Hours').map(track => <button key={track.title} onClick={() => navigate('player')}><AlbumArt tone={track.tone}/><b>{track.title}</b><small>{track.artist}</small></button>)}
-                      </div>}
-                      {libraryTab === 'Artists' && <div className="library-artists">
-                        {['The Weeknd','SZA','dopu','Eagles'].map(artist => <button key={artist} onClick={() => navigate('search')}><span>{artist.slice(0,1)}</span><b>{artist}</b><ChevronRight size={14}/></button>)}
-                      </div>}
-                      <div className="library-note"><span>YOUR COLLECTION</span><b>Made of little moments.</b><p>All the tracks you keep coming back to, in one place.</p></div>
-                    </div>
-                  </>}
-                  {screen === 'search' && <>
-                    <div className="phone-page search-page">
-                      <div className="phone-title-row"><h2>Search</h2><button className="round-quiet" onClick={() => navigate('home')}><X size={16}/></button></div>
-                      <p className="search-intro">Find songs, artists, albums and playlists.</p>
-                      <label className="phone-search"><Search size={17}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="What do you want to hear?" /></label>
-                      <div className="search-filters">{['All','Songs','Albums'].map(item => <button key={item} className={filter === item ? 'selected' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div>
-                      <div className="search-section-title"><b>{query ? 'Matches' : 'Try these again'}</b><button onClick={() => setQuery('')}>Clear</button></div>
-                      {filteredTracks.map(track => <button className="search-track" key={track.title} onClick={() => { setTrackIndex(tracks.indexOf(track)); navigate('player') }}><AlbumArt tone={track.tone}/><span><b>{track.title}</b><small>{track.artist}</small></span><Play size={13}/></button>)}
-                      {filteredTracks.length === 0 && <p className="no-results">No matches yet. Try another search.</p>}
-                    </div>
-                  </>}
-                  {screen === 'settings' && <>
-                    <div className="phone-page settings-page">
-                      <div className="phone-title-row"><h2>Settings</h2><button className="round-quiet" onClick={() => navigate('home')}><X size={16}/></button></div>
-                      <button className="profile-tile"><span className="profile-avatar">r.</span><span><b>Threerex</b><small>REX profile</small></span><ChevronRight/></button>
-                      <div className="settings-group-title">PLAYBACK</div>
-                      <div className="setting-tile">
-                        <SlidersHorizontal size={18}/><span><b>Audio quality</b><small>{quality}</small></span><ChevronRight size={15}/>
-                      </div>
-                      <div className="quality-segment">{['Data saver','Balanced','High'].map(item => <button className={quality === item ? 'selected' : ''} key={item} onClick={() => setQuality(item)}>{item}</button>)}</div>
-                      <div className="setting-tile"><Waves size={18}/><span><b>Autoplay</b><small>Keep the music going</small></span><button className={autoplay ? 'toggle is-on' : 'toggle'} onClick={() => setAutoplay(!autoplay)} aria-label="Toggle autoplay"><i/></button></div>
-                      <div className="setting-tile"><AudioLines size={18}/><span><b>Lyrics follow</b><small>Keep words in sync</small></span><button className={lyricsFollow ? 'toggle is-on' : 'toggle'} onClick={() => setLyricsFollow(!lyricsFollow)} aria-label="Toggle lyrics follow"><i/></button></div>
-                      <div className="lyrics-size-tile"><span>LYRICS DISPLAY</span><b>Let the music say it for you.</b><div><button onClick={() => setVolume(v => Math.max(35, v - 5))}>A−</button><span>{Math.round(volume / 3)} px</span><button onClick={() => setVolume(v => Math.min(95, v + 5))}>A+</button></div></div>
-                      <div className="settings-footnote"><Check size={13}/> Your preferences stay on this preview.</div>
-                    </div>
-                  </>}
-                  {screen === 'lyrics' && <>
-                    <div className="phone-page lyrics-page">
-                      <div className="lyrics-art-blur"><AlbumArt tone="ember"/></div>
-                      <div className="lyrics-top-row"><button onClick={() => navigate('player')}><ChevronLeft/></button><span><b>Hotel California</b><small>Eagles</small></span><button onClick={() => setLiked(!liked)}><Heart fill={liked ? 'currentColor' : 'none'}/></button></div>
-                      <div className="lyrics-display-tag"><span className="signal-dot"/> LIVE LYRICS <span>01:24 / 06:30</span></div>
-                      <LyricLines compact/>
-                      <div className="lyrics-device-footer"><span>HOTEL CALIFORNIA</span><span>THE EAGLES</span></div>
-                    </div>
-                  </>}
-                  {screen === 'player' && <>
-                    <div className="phone-page player-page">
-                      <div className="player-top-row"><button onClick={() => navigate('home')}><ChevronLeft/></button><span>NOW PLAYING</span><button><MoreHorizontal/></button></div>
-                      <button className="player-art-button" onClick={() => navigate('lyrics')}><AlbumArt tone={currentTrack.tone}/><span><Maximize2 size={14}/></span></button>
-                      <div className="player-track-row"><span><b>{currentTrack.title}</b><small>{currentTrack.artist}</small></span><button onClick={() => setLiked(!liked)}><Heart fill={liked ? 'currentColor' : 'none'}/></button></div>
-                      <div className="player-scrub"><input type="range" min="0" max="100" value={progress} onChange={event => setProgress(Number(event.target.value))}/><div><span>1:{String(Math.floor(progress * 1.7)).padStart(2,'0')}</span><span>3:17</span></div></div>
-                      <div className="player-controls"><button><Shuffle/></button><button onClick={() => changeTrack(-1)}><SkipBack fill="currentColor"/></button><button className="big-play" onClick={() => setPlaying(!playing)}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</button><button onClick={() => changeTrack(1)}><SkipForward fill="currentColor"/></button><button><Repeat2/></button></div>
-                      <div className="player-lower"><button onClick={() => navigate('lyrics')}><AudioLines size={15}/> Lyrics</button><button><Volume2 size={15}/> Queue</button></div>
-                    </div>
-                  </>}
-                  <div className="mini-player-bar">
-                    <button className="mini-player-art" onClick={() => navigate('player')}><AlbumArt tone={currentTrack.tone}/></button>
-                    <button className="mini-player-info" onClick={() => navigate('player')}><b>{currentTrack.title}</b><small>{currentTrack.artist}</small></button>
-                    <button className="mini-player-play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause size={16} fill="currentColor"/> : <Play size={16} fill="currentColor"/>}</button>
-                    <button className="mini-player-lyrics" onClick={() => navigate('lyrics')} aria-label="Open lyrics"><AudioLines size={17}/></button>
-                  </div>
-                  {screen !== 'player' && <nav className="phone-tabbar">
-                    <button className={screen === 'home' ? 'active' : ''} onClick={() => navigate('home')} aria-label="Home"><Home/></button>
-                    <button className={screen === 'library' ? 'active' : ''} onClick={() => navigate('library')} aria-label="Library"><Library/></button>
-                    <button className={screen === 'settings' ? 'active' : ''} onClick={() => navigate('settings')} aria-label="Settings"><Settings/></button>
-                    <button className={screen === 'search' ? 'active' : ''} onClick={() => navigate('search')} aria-label="Search"><Search/></button>
-                  </nav>}
-                </div>
-              </div>
-              <div className="phone-home-indicator"><i/></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      {label && <div className="device-label">{label}</div>}
-      <button className="device-spin" onClick={spin} aria-label="Spin phone 360 degrees"><RotateCw size={13}/><span>SPIN 360°</span></button>
-    </div>
-  )
-}
-
-function Nav() {
+function Navigation() {
   const [open, setOpen] = useState(false)
-  return (
-    <header className="site-nav">
-      <a className="wordmark" href="#top">REX<span>_</span></a>
-      <nav className={open ? 'nav-links open' : 'nav-links'}>
-        <a href="#experience" onClick={() => setOpen(false)}>Experience</a>
-        <a href="#lyrics" onClick={() => setOpen(false)}>Lyrics</a>
-        <a href="#details" onClick={() => setOpen(false)}>Details</a>
-      </nav>
-      <a className="nav-cta" href="#discover">Meet REX <ArrowUpRight size={14}/></a>
-      <button className="nav-menu" onClick={() => setOpen(!open)} aria-label="Toggle menu">{open ? <X/> : <Menu/>}</button>
-    </header>
-  )
+  return <header className="navigation">
+    <a href="#top" className="logo">REX<span>®</span></a>
+    <nav className={open ? 'navigation-links open' : 'navigation-links'}>
+      <a href="#experience" onClick={() => setOpen(false)}>Experience</a>
+      <a href="#lyrics" onClick={() => setOpen(false)}>Lyrics</a>
+      <a href="#collection" onClick={() => setOpen(false)}>Your music</a>
+      <a href="#details" onClick={() => setOpen(false)}>Details</a>
+    </nav>
+    <a className="nav-button" href="#discover">ENTER REX <ArrowUpRight size={14}/></a>
+    <button className="nav-toggle" aria-label="Toggle menu" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
+  </header>
 }
 
-function StorySection() {
-  const [screen, setScreen] = useState<Screen>('home')
-  const steps: { screen: Screen; number: string; eyebrow: string; title: string; copy: string }[] = [
-    { screen: 'home', number: '01', eyebrow: 'THE HOME SCREEN', title: 'Pick up the feeling.', copy: 'Your next listen is never far away. A familiar home for the songs you keep coming back to.' },
-    { screen: 'library', number: '02', eyebrow: 'YOUR COLLECTION', title: 'Everything in its place.', copy: 'Liked songs, playlists, albums and artists. A library that feels like yours, not a catalogue to get lost in.' },
-    { screen: 'lyrics', number: '03', eyebrow: 'LYRICS THAT MOVE', title: 'Stay with every word.', copy: 'A quieter canvas for the words. Follow the rhythm line by line, without losing yourself in the interface.' },
-    { screen: 'settings', number: '04', eyebrow: 'THE PERSONAL DETAILS', title: 'Make it feel right.', copy: 'Choose your sound quality, playback behaviour and lyric display. The little settings should belong to you.' },
-  ]
-
+function Hero() {
+  const heroRef = useRef<HTMLElement>(null)
   useEffect(() => {
-    const triggers: ScrollTrigger[] = []
-    steps.forEach(step => {
-      const element = document.querySelector<HTMLElement>('[data-story="' + step.number + '"]')
-      if (!element) return
-      triggers.push(ScrollTrigger.create({
-        trigger: element,
-        start: 'top 58%',
-        end: 'bottom 58%',
-        onEnter: () => setScreen(step.screen),
-        onEnterBack: () => setScreen(step.screen),
-      }))
-    })
-    return () => triggers.forEach(trigger => trigger.kill())
-  }, [])
-
-  return (
-    <section className="story-section" id="experience">
-      <div className="story-heading reveal">
-        <span className="section-index">01 / INSIDE REX</span>
-        <p>One listening space.<br/><em>Every little detail.</em></p>
-      </div>
-      <div className="story-grid">
-        <div className="story-device-column">
-          <div className="story-device-sticky">
-            <div className="story-device-aura"/>
-            <Device initialScreen={screen} className="story-device" label="THE REX INTERFACE"/>
-            <span className="story-device-note"><i/> INTERACT WITH THE PHONE</span>
-          </div>
-        </div>
-        <div className="story-steps">
-          {steps.map(step => (
-            <article className="story-step" data-story={step.number} key={step.number}>
-              <span className="story-number">{step.number} <i/></span>
-              <div className="story-step-content">
-                <span className="micro-label">{step.eyebrow}</span>
-                <h3>{step.title}</h3>
-                <p>{step.copy}</p>
-                <span className="story-step-hint">SCROLL TO EXPLORE <ArrowDown size={13}/></span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function App() {
-  const root = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!root.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const ctx = gsap.context(() => {
-      gsap.from('.hero-copy > *', { y: 28, opacity: 0, duration: 1, stagger: .12, ease: 'power3.out' })
-      gsap.from('.hero-device-main', { y: 70, rotate: 5, opacity: 0, duration: 1.4, delay: .15, ease: 'power4.out' })
-      gsap.from('.hero-device-small', { y: 100, rotate: -9, opacity: 0, duration: 1.2, delay: .32, ease: 'power4.out' })
-      gsap.to('.hero-disc-orbit', { rotation: 360, duration: 70, repeat: -1, ease: 'none' })
-      gsap.utils.toArray<HTMLElement>('.reveal').forEach(el => {
-        gsap.from(el, { y: 40, opacity: 0, duration: .9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 84%' } })
+      const intro = gsap.timeline({ defaults: { ease: 'power4.out' } })
+      intro.from('.hero-kicker', { y: 20, opacity: 0, duration: .7 })
+        .from('.hero-title-line', { yPercent: 110, duration: 1.05, stagger: .12 }, '-=.35')
+        .from('.hero-copy-bottom', { y: 22, opacity: 0, duration: .8 }, '-=.55')
+        .from('.hero-device', { y: 90, opacity: 0, scale: .9, duration: 1.35 }, '-=.85')
+        .from('.hero-side-index', { x: 20, opacity: 0, duration: .8 }, '-=1')
+      gsap.to('.hero-title', {
+        yPercent: 24, opacity: .15, ease: 'none',
+        scrollTrigger: { trigger: heroRef.current, start: 'top top', end: 'bottom top', scrub: 1 },
       })
-      gsap.to('.story-device-sticky', {
-        y: -22, rotate: 1.5, ease: 'none',
-        scrollTrigger: { trigger: '.story-grid', start: 'top top', end: 'bottom bottom', scrub: 1 },
+      gsap.to('.hero-device', {
+        yPercent: 22, rotate: -4, scale: .92, ease: 'none',
+        scrollTrigger: { trigger: heroRef.current, start: 'top top', end: 'bottom top', scrub: 1 },
       })
-      gsap.fromTo('.lyrics-glass-card', { y: 80, rotate: 3, scale: .94 }, {
-        y: -28, rotate: -2, scale: 1,
-        scrollTrigger: { trigger: '.lyrics-section', start: 'top 72%', end: 'bottom 35%', scrub: 1 },
+      gsap.to('.hero-red-orbit', {
+        rotation: 360, ease: 'none',
+        scrollTrigger: { trigger: heroRef.current, start: 'top top', end: 'bottom top', scrub: 2 },
       })
-      gsap.to('.signal-orbit', { rotation: -360, duration: 90, repeat: -1, ease: 'none' })
-      gsap.utils.toArray<HTMLElement>('.float-in').forEach(el => {
-        gsap.from(el, { y: 60, opacity: 0, duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%' } })
-      })
-    }, root)
+    }, heroRef)
     return () => ctx.revert()
   }, [])
 
-  return (
-    <div className="site-shell" ref={root}>
-      <Nav/>
-      <main id="top">
-        <section className="hero-section">
-          <div className="hero-grain"/>
-          <div className="hero-orbit hero-disc-orbit"><i/><i/><i/></div>
-          <div className="hero-layout">
-            <div className="hero-copy">
-              <div className="hero-eyebrow"><span/> INDEPENDENT LISTENING, REIMAGINED</div>
-              <h1>Let music<br/>feel like <em>more.</em></h1>
-              <p>A listening space made around the details. Your library, your artwork, your rhythm — without the noise in between.</p>
-              <div className="hero-actions">
-                <a className="primary-button" href="#experience">Explore the experience <ArrowUpRight size={16}/></a>
-                <a className="quiet-link" href="#lyrics">See it in motion <ArrowDown size={14}/></a>
-              </div>
-              <div className="hero-index"><span>01 — THE LISTENING EXPERIENCE</span><span>MADE TO FEEL / NOT TO DISTRACT</span></div>
-            </div>
-            <div className="hero-stage">
-              <div className="hero-scenery">
-                <div className="scene-halo"/>
-                <div className="scene-sun"/>
-                <div className="scene-ridge ridge-back"/>
-                <div className="scene-ridge ridge-mid"/>
-                <div className="scene-ridge ridge-front"/>
-                <div className="scene-star star-a"/>
-                <div className="scene-star star-b"/>
-                <div className="scene-star star-c"/>
-                <div className="scene-grain"/>
-              </div>
-              <div className="hero-glass-note"><span>NOW ENTERING</span><b>THE REX<br/>LISTENING ROOM</b><i/><small>AN EXPERIMENT IN FEELING.</small></div>
-              <div className="hero-device-small"><Device initialScreen="library" className="device-secondary" label="YOUR COLLECTION"/></div>
-              <div className="hero-device-main"><Device initialScreen="home" className="device-primary" label="REX / HOME"/></div>
-              <div className="hero-scroll-cue"><span>SCROLL TO DISCOVER</span><ArrowDown size={13}/></div>
-            </div>
-          </div>
-          <div className="hero-footer"><span>YOUR MUSIC. YOUR SPACE. YOUR REX.</span><span>SCROLL TO EXPLORE ↓</span></div>
-        </section>
-
-        <section className="manifesto-section reveal">
-          <span className="section-index">A NOTE ON LISTENING / 001</span>
-          <div className="manifesto-main">The best interface is the one that lets you <em>disappear into the music.</em></div>
-          <p>REX is built to make the small moments feel considered — finding a track, keeping a favourite, following a lyric, staying a little longer.</p>
-        </section>
-
-        <StorySection/>
-
-        <section className="lyrics-section" id="lyrics">
-          <div className="lyrics-topline reveal"><span className="section-index">02 / WHEN WORDS MATTER</span><span>AN INTERACTIVE LYRIC STUDY</span></div>
-          <div className="lyrics-layout">
-            <div className="lyrics-copy float-in">
-              <span className="micro-label">NOT JUST WORDS ON A SCREEN</span>
-              <h2>Find yourself<br/>in the <em>line.</em></h2>
-              <p>Lyrics become their own little atmosphere. Soft focus around the words, a clear centre, and motion that follows the feeling.</p>
-              <div className="lyrics-stats"><span><AudioLines size={17}/> WORD-BY-WORD</span><span><Waves size={17}/> IN RHYTHM</span></div>
-            </div>
-            <div className="lyrics-artwork float-in">
-              <div className="lyrics-radial"/>
-              <div className="lyrics-glass-card">
-                <div className="lyrics-glass-header"><span>REX / LIVE LYRICS</span><span><i/> SYNCED</span></div>
-                <div className="lyrics-song">
-                  <AlbumArt tone="ember"/>
-                  <span><b>After Hours</b><small>The Weeknd</small></span>
-                  <button aria-label="Like song"><Heart size={18}/></button>
-                </div>
-                <LyricLines/>
-                <div className="lyrics-glass-footer"><span>LET THE MUSIC SAY IT FOR YOU.</span><AudioLines size={18}/></div>
-              </div>
-              <span className="lyrics-orbit signal-orbit"/>
-              <span className="lyrics-side-note">A DIFFERENT KIND<br/>OF FOCUS.</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="collection-section" id="details">
-          <div className="collection-header reveal">
-            <span className="section-index">03 / YOUR COLLECTION</span>
-            <h2>Keep the songs<br/>that <em>keep you.</em></h2>
-            <p>From the songs you save to the playlists you build, your collection should feel like a place you know.</p>
-          </div>
-          <div className="collection-grid">
-            <div className="collection-tile collection-tile-main float-in">
-              <div className="tile-topline"><span>YOUR LIBRARY</span><span>01 / 04</span></div>
-              <div className="tile-art-stack"><AlbumArt tone="wine"/><AlbumArt tone="mono"/><AlbumArt tone="gold"/></div>
-              <div className="tile-bottom"><b>Keep your<br/>rotation close.</b><span>Liked songs · Albums · Playlists</span></div>
-            </div>
-            <div className="collection-tile collection-tile-search float-in">
-              <div className="tile-topline"><span>FIND YOUR NEXT LISTEN</span><Search size={15}/></div>
-              <div className="tile-search-bar"><Search size={17}/><span>Search your sound...</span></div>
-              <div className="tile-search-lines"><i/><i/><i/></div>
-              <div className="tile-bottom"><b>From a thought<br/>to a track.</b><span>Search · Discover · Repeat</span></div>
-            </div>
-            <div className="collection-tile collection-tile-quote float-in">
-              <span className="quote-mark">“</span>
-              <p>Some songs<br/>just <em>belong</em><br/>to you.</p>
-              <span className="quote-caption">A LITTLE SPACE FOR WHAT MATTERS.</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="detail-section">
-          <div className="detail-header reveal">
-            <span className="section-index">04 / THE LITTLE THINGS</span>
-            <h2>Made to fit<br/><em>your flow.</em></h2>
-          </div>
-          <div className="detail-layout">
-            <div className="detail-list">
-              <article className="detail-row float-in"><span>01</span><div><h3>Choose your quality.</h3><p>Data saver, Balanced or High — a setting for the way you listen.</p></div><SlidersHorizontal/></article>
-              <article className="detail-row float-in"><span>02</span><div><h3>Keep the music moving.</h3><p>Autoplay and playback behaviour that follows your mood.</p></div><Waves/></article>
-              <article className="detail-row float-in"><span>03</span><div><h3>Let lyrics feel natural.</h3><p>Synced words and a display that feels comfortable to follow.</p></div><AudioLines/></article>
-            </div>
-            <div className="detail-device float-in"><div className="detail-aura"/><Device initialScreen="settings" className="detail-phone" label="SETTINGS / YOUR WAY"/></div>
-          </div>
-        </section>
-
-        <section className="final-section" id="discover">
-          <div className="final-scene"><div className="final-moon"/><div className="final-ridge"/></div>
-          <div className="final-content reveal">
-            <span className="final-kicker"><Sparkles size={15}/> THE NEXT LISTEN STARTS HERE</span>
-            <div className="final-wordmark">REX<span>_</span></div>
-            <h2>Stay a little<br/><em>longer.</em></h2>
-            <p>Your music. Your way.</p>
-            <a href="https://github.com/rajlifyXD/Rex-music-showcase" target="_blank" rel="noreferrer" className="final-button">Follow the build <ArrowUpRight size={16}/></a>
-          </div>
-          <div className="final-footer"><span>REX MUSIC / INDEPENDENT LISTENING</span><span>MADE WITH INTENTION · 2026</span></div>
-        </section>
-      </main>
-      <footer className="site-footer"><a className="wordmark" href="#top">REX<span>_</span></a><span>Music, in a different light.</span><a href="#top">BACK TO TOP ↑</a></footer>
+  return <section className="hero" ref={heroRef} id="top">
+    <div className="hero-grid-lines"/>
+    <div className="hero-topline"><span>REX MUSIC PLAYER / INDEPENDENT LISTENING</span><span>EST. 2026 — BUILT TO FEEL</span></div>
+    <div className="hero-layout">
+      <div className="hero-copy">
+        <div className="hero-kicker"><span className="kicker-dot"/> A DIFFERENT WAY TO LISTEN</div>
+        <h1 className="hero-title">
+          <span className="hero-title-line">MUSIC,</span>
+          <span className="hero-title-line">WITHOUT</span>
+          <span className="hero-title-line title-accent">THE NOISE<span className="title-period">.</span></span>
+        </h1>
+        <div className="hero-copy-bottom">
+          <p>A listening space shaped around the details. Your library, your artwork, your rhythm — all in one place.</p>
+          <a className="hero-link" href="#experience">EXPLORE THE EXPERIENCE <ArrowDown size={14}/></a>
+        </div>
+      </div>
+      <div className="hero-stage">
+        <div className="hero-red-orbit"><i/><i/><i/></div>
+        <div className="hero-stage-cross"/>
+        <div className="hero-device"><Device3D screen="home" label="REX / INTERACTIVE PROTOTYPE"/></div>
+        <div className="hero-side-index"><span>01</span><i/><span>THE PLAYER</span></div>
+        <div className="hero-stage-note"><span>DRAG TO ROTATE</span><b>YOUR WORLD.<br/>YOUR SOUND.</b><i/></div>
+      </div>
     </div>
-  )
+    <div className="hero-bottomline"><span>SCROLL TO DISCOVER</span><span>26° 11′ 00.0″ N / REX STUDIO</span><span>01 — 04</span></div>
+  </section>
 }
 
-export default App
+function ChapterStory() {
+  const [current, setCurrent] = useState<RexScreen>('home')
+  const storyRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      chapters.forEach(chapter => {
+        const node = document.querySelector<HTMLElement>('[data-chapter="' + chapter.id + '"]')
+        if (!node) return
+        ScrollTrigger.create({
+          trigger: node,
+          start: 'top 57%',
+          end: 'bottom 57%',
+          onEnter: () => setCurrent(chapter.screen),
+          onEnterBack: () => setCurrent(chapter.screen),
+        })
+        gsap.from(node.querySelectorAll('.chapter-number, .chapter-label, h3, p, .chapter-progress'), {
+          y: 28, opacity: 0, stagger: .1, duration: .7, ease: 'power3.out',
+          scrollTrigger: { trigger: node, start: 'top 78%' },
+        })
+      })
+      gsap.from('.story-device-wrap', {
+        y: 55, opacity: 0, duration: 1.2, ease: 'power3.out',
+        scrollTrigger: { trigger: storyRef.current, start: 'top 70%' },
+      })
+    }, storyRef)
+    return () => ctx.revert()
+  }, [])
+
+  return <section className="experience" id="experience" ref={storyRef}>
+    <div className="experience-header">
+      <span className="section-code">01 / INSIDE THE EXPERIENCE</span>
+      <h2>MADE FOR<br/><em>THE MOMENT.</em></h2>
+      <p>Not another music app. A place to get lost in what you love.</p>
+    </div>
+    <div className="experience-body">
+      <div className="experience-device-column">
+        <div className="experience-device-sticky">
+          <div className="device-stage-ring"/>
+          <div className="device-stage-light"/>
+          <div className="story-device-wrap"><Device3D screen={current} label="MOVE THROUGH THE STORY"/></div>
+          <div className="device-stage-index"><span>REX / 001</span><i/><span>{current.toUpperCase()}</span></div>
+        </div>
+      </div>
+      <div className="chapters">
+        {chapters.map(chapter => <article className="chapter" data-chapter={chapter.id} key={chapter.id}>
+          <div className="chapter-number">{chapter.number}<span> / 04</span></div>
+          <div className="chapter-content">
+            <span className="chapter-label">{chapter.label}</span>
+            <h3>{chapter.heading}</h3>
+            <p>{chapter.copy}</p>
+            <div className="chapter-progress"><span/><span>SCROLL TO CONTINUE</span><ArrowDown size={13}/></div>
+          </div>
+        </article>)}
+      </div>
+    </div>
+  </section>
+}
+
+function LyricsSection() {
+  const lyricsRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from('.lyrics-large-line', {
+        yPercent: 110, duration: 1, stagger: .12, ease: 'power4.out',
+        scrollTrigger: { trigger: lyricsRef.current, start: 'top 58%' },
+      })
+      gsap.from('.lyric-visual', {
+        y: 100, rotate: 5, opacity: 0, duration: 1.1, ease: 'power3.out',
+        scrollTrigger: { trigger: '.lyric-visual', start: 'top 80%' },
+      })
+      gsap.to('.lyric-visual', {
+        y: -40, ease: 'none',
+        scrollTrigger: { trigger: lyricsRef.current, start: 'top bottom', end: 'bottom top', scrub: 1 },
+      })
+    }, lyricsRef)
+    return () => ctx.revert()
+  }, [])
+  const lyricWords = ['Stay', 'inside', 'the', 'moment', 'a little', 'longer.']
+  return <section className="lyrics-section" id="lyrics" ref={lyricsRef}>
+    <div className="lyrics-header"><span className="section-code">02 / IN EVERY WORD</span><span>SYNCED LYRICS / REX</span></div>
+    <div className="lyrics-layout">
+      <div className="lyrics-copy">
+        <div className="lyrics-kicker">DON'T JUST HEAR IT</div>
+        <h2><span className="lyrics-large-line">FEEL</span><span className="lyrics-large-line">EVERY</span><span className="lyrics-large-line lyrics-red">WORD.</span></h2>
+        <p>Words that move with the music. A live, word-by-word experience that brings you closer to the song instead of pulling you out of it.</p>
+        <div className="lyrics-signature"><AudioLines size={18}/><span>SYNCHRONIZED. IN THE MOMENT.</span></div>
+      </div>
+      <div className="lyric-visual">
+        <div className="lyric-visual-orbit"/>
+        <div className="lyric-art-panel">
+          <div className="lyric-art-top"><span>REX / LYRIC STUDY</span><span><i/> LIVE PREVIEW</span></div>
+          <div className="lyric-art-song"><Artwork variant={2}/><div><b>After Hours</b><small>The Weeknd</small></div><Heart size={18}/></div>
+          <div className="lyric-line-stack">
+            {lyricWords.map((word, index) => <span className={index === 3 ? 'lyric-word is-current' : 'lyric-word'} key={word} style={{ transitionDelay: index * 90 + 'ms' }}>{word}</span>)}
+          </div>
+          <div className="lyric-art-bottom"><span>01:24 / 03:17</span><div><i/></div><AudioLines size={17}/></div>
+        </div>
+        <div className="lyric-side-note">LET THE MUSIC<br/>SAY IT FOR YOU.</div>
+      </div>
+    </div>
+    <div className="lyrics-footer"><span>THE SPACE BETWEEN THE NOTES</span><span>02 — 04</span></div>
+  </section>
+}
+
+function CollectionSection() {
+  return <section className="collection-section" id="collection">
+    <div className="collection-topline"><span className="section-code">03 / YOUR MUSIC, YOUR WAY</span><span>THE COLLECTION</span></div>
+    <div className="collection-heading">
+      <h2>YOUR MUSIC.<br/><em>YOUR WORLD.</em></h2>
+      <p>Keep the songs you love close. Move through playlists, albums, artists and the tracks that make a day feel like yours.</p>
+    </div>
+    <div className="collection-grid">
+      <article className="collection-card card-library">
+        <div className="collection-card-meta"><span>01 / LIBRARY</span><Library size={17}/></div>
+        <div className="library-art-stack"><Artwork variant={0}/><Artwork variant={1}/><Artwork variant={3}/></div>
+        <div className="collection-card-copy"><h3>A little more<br/>personal.</h3><span>LIKED SONGS / PLAYLISTS / ALBUMS</span></div>
+      </article>
+      <article className="collection-card card-search">
+        <div className="collection-card-meta"><span>02 / SEARCH</span><Search size={17}/></div>
+        <div className="search-card-lines"><span/><span/><span/></div>
+        <div className="search-card-window"><Search size={18}/><span>Find your next favourite...</span><ArrowUpRight size={17}/></div>
+        <div className="collection-card-copy"><h3>Find the<br/>next feeling.</h3><span>SONGS / ARTISTS / ALBUMS</span></div>
+      </article>
+      <article className="collection-card card-sound">
+        <div className="collection-card-meta"><span>03 / AUDIO</span><Settings2 size={17}/></div>
+        <div className="sound-orb"><div/><div/><div/><div/><div/></div>
+        <div className="collection-card-copy"><h3>Your sound.<br/>Your setting.</h3><span>DATA SAVER / BALANCED / HIGH</span></div>
+      </article>
+    </div>
+  </section>
+}
+
+function DetailsSection() {
+  return <section className="details-section" id="details">
+    <div className="details-title"><span className="section-code">04 / THE DETAILS</span><h2>SMALL THINGS.<br/><em>BIG FEELING.</em></h2></div>
+    <div className="details-grid">
+      <article><span>01</span><Headphones/><h3>Listen your way.</h3><p>Choose the quality that feels right for the moment and your connection.</p></article>
+      <article><span>02</span><AudioLines/><h3>Stay in the flow.</h3><p>Autoplay and synced lyrics keep the listening experience moving.</p></article>
+      <article><span>03</span><Heart/><h3>Keep what matters.</h3><p>Your liked tracks and playlists make the space feel like yours.</p></article>
+    </div>
+  </section>
+}
+
+function FinalSection() {
+  return <section className="final-section" id="discover">
+    <div className="final-grid"/>
+    <div className="final-oversized">REX</div>
+    <div className="final-content">
+      <span className="final-kicker">ONE MORE SONG?</span>
+      <h2>LISTEN<br/><em>DIFFERENT.</em></h2>
+      <p>Your music. Your way.</p>
+      <a href="https://github.com/rajlifyXD/Rex-music-showcase" target="_blank" rel="noreferrer" className="final-button">FOLLOW THE BUILD <ArrowUpRight size={15}/></a>
+    </div>
+    <div className="final-footer"><span>REX MUSIC / INDEPENDENT LISTENING</span><span>MADE WITH INTENTION · 2026</span></div>
+  </section>
+}
+
+export default function App() {
+  useEffect(() => {
+    const refresh = () => ScrollTrigger.refresh()
+    const timer = window.setTimeout(refresh, 250)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return <div className="rex-site">
+    <Navigation/>
+    <main>
+      <Hero/>
+      <Marquee/>
+      <section className="intro-strip"><span className="section-code">A NOTE ON LISTENING / 001</span><p>The best interface is the one that lets you <em>disappear into the music.</em></p><span className="intro-aside">REX IS BUILT AROUND THE LITTLE DETAILS THAT MAKE A SONG FEEL LIKE YOURS.</span></section>
+      <ChapterStory/>
+      <LyricsSection/>
+      <CollectionSection/>
+      <DetailsSection/>
+      <FinalSection/>
+    </main>
+    <footer className="site-footer"><a href="#top" className="logo">REX<span>®</span></a><span>Music, without the noise.</span><a href="#top">BACK TO TOP ↑</a></footer>
+  </div>
+}
