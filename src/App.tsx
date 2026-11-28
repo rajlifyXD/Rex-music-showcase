@@ -6,7 +6,7 @@ import {
   ChevronRight, Clock3, Disc3, Heart, Home, Library, ListMusic, Maximize2,
   Menu, MoreHorizontal, Pause, Play, Plus, Repeat2, RotateCw, Search,
   Settings, Shuffle, SlidersHorizontal, Sparkles, SkipBack, SkipForward,
-  Volume2, Waves, X, Zap
+  Volume2, Waves, X
 } from 'lucide-react'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -84,6 +84,8 @@ function Device({
   const [lyricsFollow, setLyricsFollow] = useState(true)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('All')
+  const [libraryTab, setLibraryTab] = useState('Music')
+  const [newPlaylist, setNewPlaylist] = useState(false)
   const [trackIndex, setTrackIndex] = useState(0)
   const [progress, setProgress] = useState(41)
   const [volume, setVolume] = useState(72)
@@ -162,11 +164,22 @@ function Device({
                   {screen === 'library' && <>
                     <div className="phone-page library-page">
                       <div className="phone-title-row"><h2>Library</h2><button className="round-quiet" onClick={() => navigate('search')}><Search size={16}/></button></div>
-                      <div className="phone-segment"><button className="selected">Music</button><button>Playlists</button><button>Albums</button><button>Artists</button></div>
-                      <button className="library-entry" onClick={() => { setLiked(true); navigate('player') }}><span className="library-entry-icon"><Heart/></span><span><b>Liked Songs</b><small>2 songs</small></span><ChevronRight/></button>
-                      <button className="library-entry" onClick={() => navigate('player')}><span className="library-entry-icon"><Clock3/></span><span><b>Recently Played</b><small>15 songs</small></span><ChevronRight/></button>
-                      <div className="phone-row-title playlist-title"><b>Your Playlists</b><button onClick={() => setFilter('Songs')}><Plus size={15}/> New</button></div>
-                      <button className="library-entry playlist-entry" onClick={() => navigate('player')}><span className="library-entry-icon"><Disc3/></span><span><b>English</b><small>0 songs</small></span><MoreHorizontal/></button>
+                      <div className="phone-segment">{['Music','Playlists','Albums','Artists'].map(tab => <button key={tab} className={libraryTab === tab ? 'selected' : ''} onClick={() => setLibraryTab(tab)}>{tab}</button>)}</div>
+                      {libraryTab === 'Music' && <>
+                        <button className="library-entry" onClick={() => { setLiked(true); navigate('player') }}><span className="library-entry-icon"><Heart/></span><span><b>Liked Songs</b><small>2 songs</small></span><ChevronRight/></button>
+                        <button className="library-entry" onClick={() => navigate('player')}><span className="library-entry-icon"><Clock3/></span><span><b>Recently Played</b><small>15 songs</small></span><ChevronRight/></button>
+                      </>}
+                      {libraryTab === 'Playlists' && <>
+                        <div className="phone-row-title playlist-title"><b>Your Playlists</b><button onClick={() => setNewPlaylist(!newPlaylist)}><Plus size={15}/> New</button></div>
+                        <button className="library-entry playlist-entry" onClick={() => navigate('player')}><span className="library-entry-icon"><Disc3/></span><span><b>English</b><small>0 songs</small></span><MoreHorizontal/></button>
+                        {newPlaylist && <div className="library-note"><span>NEW PLAYLIST</span><b>Your next collection starts here.</b><p>This showcase preview keeps playlist creation local.</p></div>}
+                      </>}
+                      {libraryTab === 'Albums' && <div className="library-album-grid">
+                        {tracks.filter(track => track.kind === 'Album' || track.title === 'After Hours').map(track => <button key={track.title} onClick={() => navigate('player')}><AlbumArt tone={track.tone}/><b>{track.title}</b><small>{track.artist}</small></button>)}
+                      </div>}
+                      {libraryTab === 'Artists' && <div className="library-artists">
+                        {['The Weeknd','SZA','dopu','Eagles'].map(artist => <button key={artist} onClick={() => navigate('search')}><span>{artist.slice(0,1)}</span><b>{artist}</b><ChevronRight size={14}/></button>)}
+                      </div>}
                       <div className="library-note"><span>YOUR COLLECTION</span><b>Made of little moments.</b><p>All the tracks you keep coming back to, in one place.</p></div>
                     </div>
                   </>}

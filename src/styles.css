@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap');
-
 :root {
   font-family: 'DM Sans', sans-serif; color: #2b2426; background: #eae5df;
   font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
@@ -95,7 +93,7 @@ button { cursor: pointer; }
 .device-hardware { width:100%; padding:7px; border-radius:43px; position:relative; background:linear-gradient(135deg,#8c8587 0%,#242226 15%,#5b5358 36%,#1b191e 73%,#71666a 100%); border:1px solid rgba(255,255,255,.68); box-shadow:0 40px 85px rgba(45,26,33,.3),0 12px 24px rgba(46,24,32,.16),inset 0 0 0 1px rgba(255,255,255,.23); transform-style:preserve-3d; }
 .device-hardware:before { content:''; position:absolute; inset:3px; border:1px solid rgba(255,255,255,.18); border-radius:39px; pointer-events:none; }
 .device-hardware:after { content:''; position:absolute; top:18%; right:-3px; width:3px; height:62px; background:linear-gradient(#4f4b50,#17161a); border-radius:0 3px 3px 0; }
-.device-bezel { position:relative; height:100%; aspect-ratio:390/844; overflow:hidden; border-radius:36px; background:#0b0c10; isolation:isolate; }
+.device-bezel { position:relative; width:100%; height:auto; aspect-ratio:390/844; overflow:hidden; border-radius:36px; background:#0b0c10; isolation:isolate; }
 .phone-status { position:absolute; z-index:20; top:0; left:0; right:0; height:28px; display:flex; justify-content:space-between; padding:8px 17px 0; color:#fff; font-size:8px; font-weight:700; pointer-events:none; }
 .status-icons { letter-spacing:1px; font-size:8px; }.status-icons span{font-size:11px}
 .phone-island { position:absolute; z-index:21; top:7px; left:50%; transform:translateX(-50%); width:74px; height:17px; border-radius:99px; background:#020205; display:flex; justify-content:flex-end; align-items:center; padding-right:9px; }
@@ -222,7 +220,7 @@ button { cursor: pointer; }
 .story-heading p { margin:0;font-size:clamp(43px,5.4vw,73px);font-weight:700;letter-spacing:-.08em;line-height:.98; }
 .story-heading p em { color:var(--red); }
 .story-grid { max-width:1320px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:9vw;align-items:start; }
-.story-device-column { min-width:0; }
+.story-device-column { min-width:0; align-self:stretch; }
 .story-device-sticky { height:calc(100svh - 130px);min-height:590px;max-height:760px;position:sticky;top:85px;display:flex;align-items:center;justify-content:center;transform-style:preserve-3d; }
 .story-device-aura { position:absolute;width:480px;height:600px;border-radius:50%;background:radial-gradient(ellipse,rgba(183,89,91,.18),rgba(193,124,112,.09) 44%,transparent 70%);filter:blur(18px); }
 .story-device { width:clamp(245px,23vw,310px);z-index:2; }
@@ -480,4 +478,18 @@ button { cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
+}
+
+.library-album-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 10px; }
+.library-album-grid button { min-width:0;border:0;background:none;color:#f5eff2;padding:0;text-align:left;display:flex;flex-direction:column;gap:4px; }
+.library-album-grid .album-art { width:100%;aspect-ratio:1;border-radius:10px;margin-bottom:3px; }
+.library-album-grid b { font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%; }
+.library-album-grid small { font-size:7px;color:#a69da4; }
+.library-artists { display:flex;flex-direction:column;margin:15px 0; }
+.library-artists button { display:flex;align-items:center;gap:10px;padding:9px 0;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:none;color:#f5eff2;text-align:left; }
+.library-artists button span { width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#b75e6d,#4a303c);font:18px var(--serif); }
+.library-artists button b { flex:1;font-size:8px; }
+@media (max-width:600px) {
+ .library-album-grid { gap:9px; }
+ .library-artists button span { width:30px;height:30px; }
 }
