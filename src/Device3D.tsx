@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { normalizedShapeUVs } from './phone-screen-uv.mjs'
 
 export type RexScreen = 'home' | 'library' | 'lyrics' | 'search' | 'settings' | 'player'
 
@@ -31,58 +32,72 @@ function roundedShape(width: number, height: number, radius: number) {
 }
 
 function drawCover(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, tone = 0) {
-  const colors = [
-    ['#6f3141', '#d46e70', '#f2b89b'],
-    ['#45464a', '#a4a19d', '#e6dfd2'],
-    ['#70503e', '#c78c60', '#f4d09d'],
-    ['#352e48', '#8c657e', '#d89a9b'],
-  ][tone % 4]
+  const covers = [
+    { background: '#180b12', shadow: '#421526', accent: '#E44765', light: '#f5a0a9', title: 'AFTER HOURS', subtitle: 'THE WEEKND' },
+    { background: '#101114', shadow: '#34343a', accent: '#9d9ca0', light: '#eee9e8', title: 'AMERICAN', subtitle: 'WEDDING' },
+    { background: '#381119', shadow: '#731d30', accent: '#d06a58', light: '#f2c49d', title: 'HOTEL', subtitle: 'CALIFORNIA' },
+    { background: '#24121d', shadow: '#5b253d', accent: '#bd567c', light: '#edb3c1', title: 'SOS', subtitle: 'SZA' },
+  ]
+  const cover = covers[tone % covers.length]
   ctx.save()
   ctx.beginPath()
   ctx.roundRect(x, y, width, height, Math.min(22, width * .1))
   ctx.clip()
-  const gradient = ctx.createLinearGradient(x, y, x + width, y + height)
-  gradient.addColorStop(0, colors[0])
-  gradient.addColorStop(.58, colors[1])
-  gradient.addColorStop(1, '#17151d')
-  ctx.fillStyle = gradient
+
+  const base = ctx.createLinearGradient(x, y, x + width * .82, y + height)
+  base.addColorStop(0, cover.background)
+  base.addColorStop(.55, cover.shadow)
+  base.addColorStop(1, '#09090d')
+  ctx.fillStyle = base
   ctx.fillRect(x, y, width, height)
-  const sun = ctx.createRadialGradient(x + width * .65, y + height * .3, 1, x + width * .65, y + height * .3, width * .54)
-  sun.addColorStop(0, colors[2])
-  sun.addColorStop(.65, colors[1])
-  sun.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = sun
+
+  const halo = ctx.createRadialGradient(
+    x + width * .69, y + height * .31, 1,
+    x + width * .69, y + height * .31, width * .72,
+  )
+  halo.addColorStop(0, cover.light + 'aa')
+  halo.addColorStop(.24, cover.accent + '66')
+  halo.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = halo
+  ctx.fillRect(x, y, width, height)
+
+  ctx.globalAlpha = .22
+  ctx.fillStyle = cover.accent
   ctx.beginPath()
-  ctx.arc(x + width * .65, y + height * .3, width * .54, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = colors[0]
-  ctx.beginPath()
-  ctx.moveTo(x, y + height * .76)
-  ctx.lineTo(x + width * .32, y + height * .44)
-  ctx.lineTo(x + width * .49, y + height * .69)
-  ctx.lineTo(x + width * .68, y + height * .48)
-  ctx.lineTo(x + width, y + height * .72)
+  ctx.moveTo(x + width * .64, y)
+  ctx.lineTo(x + width, y)
   ctx.lineTo(x + width, y + height)
-  ctx.lineTo(x, y + height)
+  ctx.lineTo(x + width * .35, y + height)
+  ctx.closePath()
   ctx.fill()
-  ctx.fillStyle = '#211e27'
+  ctx.globalAlpha = 1
+
+  ctx.strokeStyle = 'rgba(255,255,255,.19)'
+  ctx.lineWidth = Math.max(1, width * .003)
   ctx.beginPath()
-  ctx.moveTo(x, y + height * .87)
-  ctx.lineTo(x + width * .24, y + height * .72)
-  ctx.lineTo(x + width * .53, y + height * .87)
-  ctx.lineTo(x + width * .82, y + height * .7)
-  ctx.lineTo(x + width, y + height * .82)
-  ctx.lineTo(x + width, y + height)
-  ctx.lineTo(x, y + height)
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(255,255,255,.32)'
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.arc(x + width * .65, y + height * .3, width * .4, 0, Math.PI * 2)
+  ctx.arc(x + width * .7, y + height * .34, width * .36, -.9, 2.2)
   ctx.stroke()
+
+  ctx.fillStyle = 'rgba(5,4,8,.36)'
+  ctx.fillRect(x, y + height * .68, width, height * .32)
+
+  const titleSize = Math.max(9, width * (tone === 2 ? .12 : .105))
+  text(ctx, cover.title, x + width * .085, y + height * .81, titleSize, '#fff4ef', 700, 'Georgia')
+  text(ctx, cover.subtitle, x + width * .09, y + height * .89, Math.max(6, width * .042), 'rgba(255,244,239,.75)', 500)
+
+  ctx.globalAlpha = .16
+  ctx.strokeStyle = '#fff'
+  ctx.lineWidth = 1
+  for (let index = 0; index < 9; index += 1) {
+    const offset = index * width * .105
+    ctx.beginPath()
+    ctx.moveTo(x + offset, y)
+    ctx.lineTo(x + offset + width * .3, y + height)
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
   ctx.restore()
 }
-
 function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, color = '#f7f3f1', weight = 500, family = 'Arial') {
   ctx.fillStyle = color
   ctx.font = weight + ' ' + size + 'px ' + family
@@ -120,13 +135,13 @@ function drawScreen(
   if (!ctx) return
   ctx.clearRect(0, 0, W, H)
   const bg = ctx.createLinearGradient(0, 0, W * .7, H)
-  bg.addColorStop(0, '#17171b')
-  bg.addColorStop(.5, '#0d0e12')
-  bg.addColorStop(1, '#131014')
+  bg.addColorStop(0, '#171318')
+  bg.addColorStop(.5, '#09090c')
+  bg.addColorStop(1, '#121014')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
   const glow = ctx.createRadialGradient(430, 110, 10, 430, 110, 450)
-  glow.addColorStop(0, 'rgba(147,54,70,.31)')
+  glow.addColorStop(0, 'rgba(228,71,101,.25)')
   glow.addColorStop(1, 'rgba(147,54,70,0)')
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, W, H)
@@ -138,11 +153,11 @@ function drawScreen(
 
   if (screen === 'home') {
     text(ctx, 'REX', 30, pageTop + 18, 32, '#f5f1ef', 800)
-    ctx.fillStyle = '#d65d68'
+    ctx.fillStyle = '#E44765'
     ctx.fillRect(91, pageTop + 12, 24, 5)
     text(ctx, 'GOOD EVENING,', 30, 180, 13, '#aaa3a5', 600)
     text(ctx, 'Threerex.', 30, 236, 43, '#fffaf7', 700)
-    ctx.fillStyle = '#d65d68'
+    ctx.fillStyle = '#E44765'
     ctx.fillRect(219, 207, 5, 5)
     text(ctx, 'What are we listening to today?', 30, 273, 15, '#b6aeb1', 500)
     drawCover(ctx, 28, 312, 456, 300, 0)
@@ -200,16 +215,16 @@ function drawScreen(
       pill(ctx, 28 + i * 115, 326, 104, 42, i === 0 ? 'rgba(174,65,83,.34)' : 'rgba(255,255,255,.05)')
       text(ctx, v, 55 + i * 115, 352, 13, '#f5eeee', 600)
     })
-    text(ctx, 'RECENT SEARCHES', 30, 445, 12, '#d77988', 600)
+    text(ctx, 'RECENT SEARCHES', 30, 445, 12, '#E44765', 600)
     ;['After Hours', 'American Wedding', 'Hotel California'].forEach((v, i) => {
       const y = 486 + i * 87
-      text(ctx, '⌕', 42, y + 25, 24, '#d47887')
+      text(ctx, '⌕', 42, y + 25, 24, '#E44765')
       text(ctx, v, 93, y + 20, 16, '#f5eff0', 600)
       text(ctx, '›', 450, y + 22, 26, '#9c9299')
       line(ctx, 90, y + 45, 477, y + 45)
     })
-    pill(ctx, 28, 770, 456, 132, 'rgba(172,66,84,.14)', 'rgba(213,119,132,.28)')
-    text(ctx, 'DISCOVER SOMETHING NEW', 51, 809, 11, '#e18491', 700)
+    pill(ctx, 28, 770, 456, 132, 'rgba(228,71,101,.14)', 'rgba(228,71,101,.28)')
+    text(ctx, 'DISCOVER SOMETHING NEW', 51, 809, 11, '#E44765', 700)
     text(ctx, 'Start with a song.', 51, 852, 23, '#fff', 700)
     text(ctx, 'REX searches the live music catalogue.', 51, 879, 12, '#b4a8ad')
   } else if (screen === 'lyrics') {
@@ -223,7 +238,7 @@ function drawScreen(
     text(ctx, 'Hotel California', 80, 128, 18, '#fff', 700)
     text(ctx, 'Eagles', 80, 152, 12, '#d1c2c4')
     text(ctx, '♡', 448, 145, 28, '#fff')
-    text(ctx, '● LIVE LYRICS', 31, 233, 11, '#e48e98', 700)
+    text(ctx, '● LIVE LYRICS', 31, 233, 11, '#F08AA0', 700)
     text(ctx, '01:24 / 06:30', 374, 233, 10, '#d3c0c4')
     ;['A quiet road beneath the lights', 'Somewhere the night opens wide', 'A thousand miles from yesterday', 'The words are drifting by', 'And I am right where I belong'].forEach((v, i) => {
       text(ctx, v, 30, 345 + i * 95, 21, i === 1 ? '#fff' : 'rgba(255,255,255,.33)', 700)
@@ -237,7 +252,7 @@ function drawScreen(
     text(ctx, 'R', 68, 263, 40, '#392c2d', 700)
     text(ctx, 'Threerex', 137, 245, 17, '#fff', 700)
     text(ctx, 'REX profile', 137, 270, 13, '#a8a0a6')
-    text(ctx, 'PLAYBACK', 31, 351, 13, '#d77b88', 700)
+    text(ctx, 'PLAYBACK', 31, 351, 13, '#E44765', 700)
     const rows = [['☷', 'Audio quality', quality], ['♫', 'Playback behaviour', 'Autoplay and lyrics follow'], ['♬', 'Lyrics', 'Synced lyrics and karaoke display']]
     rows.forEach((row, i) => {
       const y = 391 + i * 120
@@ -247,13 +262,13 @@ function drawScreen(
       text(ctx, '›', 452, y + 43, 26, '#d3c5ca')
       line(ctx, 30, y + 85, 480, y + 85)
     })
-    text(ctx, 'STREAMING QUALITY', 31, 780, 11, '#d77b88', 700)
+    text(ctx, 'STREAMING QUALITY', 31, 780, 11, '#E44765', 700)
     ;['Data Saver', 'Balanced', 'High'].forEach((v, i) => {
       pill(ctx, 28 + i * 155, 810, 144, 53, quality === v ? 'rgba(179,70,87,.37)' : 'rgba(255,255,255,.06)', quality === v ? '#d06d7d' : 'rgba(255,255,255,.17)')
       text(ctx, v, 53 + i * 155, 843, 12, '#fff', 600)
     })
   } else {
-    text(ctx, 'NOW PLAYING', 30, 122, 11, '#d87c89', 700)
+    text(ctx, 'NOW PLAYING', 30, 122, 11, '#E44765', 700)
     drawCover(ctx, 50, 185, 412, 420, 0)
     text(ctx, 'After Hours', 30, 672, 36, '#fff', 700)
     text(ctx, 'The Weeknd', 30, 704, 16, '#aaa2a8')
@@ -353,7 +368,7 @@ export default function Device3D({ screen: requestedScreen = 'home', className =
     const keyLight = new THREE.DirectionalLight(0xffe8df, 3.1)
     keyLight.position.set(-3.5, 5, 6)
     scene.add(keyLight)
-    const rimLight = new THREE.PointLight(0xc75c6b, 26, 15)
+    const rimLight = new THREE.PointLight(0xe44765, 30, 15)
     rimLight.position.set(4, -1, 3.5)
     scene.add(rimLight)
     const coolRim = new THREE.PointLight(0xd9d4c9, 11, 12)
@@ -369,7 +384,7 @@ export default function Device3D({ screen: requestedScreen = 'home', className =
     })
     bodyGeometry.center()
     const bodyMaterial = new THREE.MeshPhysicalMaterial({
-      color: 0x4b484b, metalness: .88, roughness: .24, clearcoat: 1, clearcoatRoughness: .17,
+      color: 0x625c61, metalness: .92, roughness: .18, clearcoat: 1, clearcoatRoughness: .11,
     })
     const body = new THREE.Mesh(bodyGeometry, bodyMaterial)
     phone.add(body)
@@ -391,8 +406,14 @@ export default function Device3D({ screen: requestedScreen = 'home', className =
     screenTexture.anisotropy = renderer.capabilities.getMaxAnisotropy()
     textureRef.current = screenTexture
 
+    // ShapeGeometry stores raw XY coordinates in its UV attribute by default.
+    // Normalize those coordinates to the full [0, 1] canvas range, otherwise only
+    // a tiny central portion of the app texture is sampled on the phone display.
+    const screenGeometry = new THREE.ShapeGeometry(roundedShape(2.34, 5.04, .255), 18)
+    const screenPositions = screenGeometry.getAttribute('position').array
+    screenGeometry.setAttribute('uv', new THREE.BufferAttribute(normalizedShapeUVs(screenPositions), 2))
     const screenMesh = new THREE.Mesh(
-      new THREE.ShapeGeometry(roundedShape(2.34, 5.04, .255), 18),
+      screenGeometry,
       new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false }),
     )
     screenMesh.position.z = .145
@@ -400,8 +421,8 @@ export default function Device3D({ screen: requestedScreen = 'home', className =
     phone.add(screenMesh)
 
     const glass = new THREE.Mesh(
-      new THREE.ShapeGeometry(roundedShape(2.34, 5.04, .255), 18),
-      new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .055, roughness: .1, metalness: .1, clearcoat: 1, side: THREE.DoubleSide }),
+      screenGeometry.clone(),
+      new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .075, roughness: .08, metalness: .08, clearcoat: 1, side: THREE.DoubleSide }),
     )
     glass.position.z = .151
     phone.add(glass)
