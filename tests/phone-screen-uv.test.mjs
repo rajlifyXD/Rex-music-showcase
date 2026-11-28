@@ -20,6 +20,6 @@ test('keeps texture coordinates inside the texture for intermediate vertices', (
      1.17, 2.52, 0,
   ])
   const uvs = normalizedShapeUVs(positions)
-  for (const uv of uvs) assert.ok(uv >= 0 && uv <= 1, \`UV \${uv} fell outside 0..1\`)
+  for (const uv of uvs) assert.ok(uv >= 0 && uv <= 1, \'UV ' + uv + ' fell outside 0..1')
   assert.deepEqual(Array.from(uvs), [0, 0, .5, .5, 1, 1])
 })
