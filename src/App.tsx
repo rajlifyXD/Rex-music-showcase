@@ -59,7 +59,7 @@ function Hero() {
         .from('.hero-title-line', { yPercent: 110, duration: 1.05, stagger: .12 }, '-=.35')
         .from('.hero-copy-bottom', { y: 22, opacity: 0, duration: .8 }, '-=.55')
         .from('.hero-device', { y: 90, opacity: 0, scale: .9, duration: 1.35 }, '-=.85')
-        .from('.hero-side-index', { x: 20, opacity: 0, duration: .8 }, '-=1')
+
       gsap.to('.hero-title', {
         yPercent: 24, opacity: .15, ease: 'none',
         scrollTrigger: { trigger: heroRef.current, start: 'top top', end: 'bottom top', scrub: 1 },
@@ -67,10 +67,6 @@ function Hero() {
       gsap.to('.hero-device', {
         yPercent: 22, rotate: -4, scale: .92, ease: 'none',
         scrollTrigger: { trigger: heroRef.current, start: 'top top', end: 'bottom top', scrub: 1 },
-      })
-      gsap.to('.hero-red-orbit', {
-        rotation: 360, ease: 'none',
-        scrollTrigger: { trigger: heroRef.current, start: 'top top', end: 'bottom top', scrub: 2 },
       })
     }, heroRef)
     return () => ctx.revert()
@@ -96,7 +92,6 @@ function Hero() {
         <div className="hero-red-orbit"><i/><i/><i/></div>
         <div className="hero-stage-cross"/>
         <div className="hero-device"><Device3D screen="home" label="REX / INTERACTIVE PROTOTYPE"/></div>
-        <div className="hero-side-index"><span>01</span><i/><span>THE PLAYER</span></div>
         <div className="hero-stage-note"><span>DRAG TO ROTATE</span><b>YOUR WORLD.<br/>YOUR SOUND.</b><i/></div>
       </div>
     </div>
@@ -301,7 +296,13 @@ function CollectionSection() {
             >{option}</button>)}
           </div>
           <div className="rex-quality-rule"/>
-          <button className="rex-autoplay" onClick={() => setAutoplay(value => !value)}>
+          <div className="rex-spectrum" aria-hidden="true">
+            {Array.from({ length: 32 }, (_, index) => <i
+              key={index}
+              style={{ height: (13 + Math.abs(Math.sin(index * .63) * Math.cos(index * .19)) * 68) + '%' }}
+            />)}
+          </div>
+          <button className="rex-autoplay" onClick={() => setAutoplay(value => !value)}> onClick={() => setAutoplay(value => !value)}>
             <span><b>Autoplay</b><small>Keep the music going</small></span>
             <i className={autoplay ? 'on' : ''}><em/></i>
           </button>

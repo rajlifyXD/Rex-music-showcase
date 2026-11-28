@@ -1,0 +1,45 @@
+/*
+ * Snapblocks component proportions adapted from:
+ * https://github.com/snapblocks/snap-components
+ * MIT licensed. Kept scoped to REX showcase controls to avoid global resets.
+ */
+:root {
+  --rex-control-height: 44px;
+  --rex-control-inline-padding: 20px;
+}
+.rex-snap-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--rex-control-height);
+  padding: 0 var(--rex-control-inline-padding);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 13px;
+  color: #f7f4f6;
+  background: rgba(255,255,255,.035);
+  font: inherit;
+  line-height: 1.25;
+  outline: none;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.rex-snap-input:focus {
+  border-color: rgba(228,71,101,.62);
+  background: rgba(228,71,101,.055);
+  box-shadow: 0 0 0 3px rgba(228,71,101,.09);
+}
+.rex-snap-input::placeholder { color: rgba(245,243,245,.42); }
+.rex-snap-button {
+  box-sizing: border-box;
+  min-height: var(--rex-control-height);
+  padding: 0 var(--rex-control-inline-padding);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 11px;
+  color: #f7f4f6;
+  background: rgba(255,255,255,.045);
+  font: inherit;
+  cursor: pointer;
+}
+.rex-snap-button:focus-visible {
+  outline: 2px solid #E44765;
+  outline-offset: 3px;
+}
