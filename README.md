@@ -1,14 +1,13 @@
 # REX — Music Showcase
 
-A standalone, interactive showcase website for REX Music.
+An independent editorial showcase for REX Music, inspired by immersive WebGL-led product storytelling.
 
 ## Stack
 - React + TypeScript + Vite
+- Three.js procedural 3D smartphone (no mockup images)
+- CanvasTexture interface rendered directly onto the phone screen
 - GSAP + ScrollTrigger
 - Lucide icons
-- React-built phone UI mockups (no screenshot dependencies)
-- CSS 3D perspective, pointer tilt, and 360° spin
-- Sticky scroll storytelling and liquid-glass surfaces
 
 ## Run locally
 ```bash
@@ -22,4 +21,6 @@ npm run build
 npm run preview
 ```
 
-The website is a showcase/demo; its phone UI is interactive but is not connected to the REX playback backend.
+Drag or move over the phone to rotate the 3D model. Tap the on-screen navigation and featured content to change screens. The sticky chapter experience changes the phone UI as the visitor scrolls.
+
+This standalone prototype is not connected to REX's production playback backend.
