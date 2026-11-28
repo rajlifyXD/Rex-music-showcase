@@ -1,93 +1,346 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, ChevronLeft, ChevronRight, Disc3, Heart, Home, Library, ListMusic, Menu, MoreHorizontal, Pause, Play, Search, Settings, SlidersHorizontal, SkipBack, SkipForward, X } from 'lucide-react'
+import {
+  ArrowDown, ArrowUpRight, AudioLines, Disc3, Heart, Library, Menu,
+  RotateCw, Search, Settings2, SlidersHorizontal, Sparkles, X
+} from 'lucide-react'
+
 gsap.registerPlugin(ScrollTrigger)
 
-type Screen = 'home' | 'library' | 'lyrics' | 'settings' | 'search'
-const lyricLines = ['On a dark desert highway','Cool wind in my hair','Warm smell of colitas','Rising up through the air','Up ahead in the distance','I saw a shimmering light']
+type Screen = 'home' | 'library' | 'search' | 'settings' | 'lyrics'
+type Tilt = [number, number, number]
 
-function useReducedMotion() {
-  const [reduced,setReduced] = useState(false)
-  useEffect(() => {
-    const q=window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update=()=>setReduced(q.matches); update(); q.addEventListener('change',update)
-    return ()=>q.removeEventListener('change',update)
-  },[])
-  return reduced
+const screens: Record<Screen, string> = {
+  home: '/media/screens/home.webp',
+  library: '/media/screens/library.webp',
+  search: '/media/screens/search.webp',
+  settings: '/media/screens/settings.webp',
+  lyrics: '/media/screens/lyrics.webp',
 }
-function WordLyrics() {
-  const [line,setLine]=useState(1)
-  useEffect(()=>{const timer=window.setInterval(()=>setLine(v=>(v+1)%lyricLines.length),2700);return ()=>window.clearInterval(timer)},[])
-  return <div className="lyrics-stage" aria-label="Animated synchronized lyrics demonstration">
-    <div className="lyrics-topline"><span><i className="live-dot"/> LIVE LYRIC PREVIEW</span><span>00:41 / 03:17</span></div>
-    <div className="lyrics-copy">{lyricLines.map((text,index)=><p key={text} className={index===line?'lyric-line active':index<line?'lyric-line passed':'lyric-line'}>{text.split(' ').map((word,i)=><span key={word+i} style={{transitionDelay:index===line?i*90+'ms':'0ms'}}>{word} </span>)}</p>)}</div>
-    <div className="lyrics-bottom"><span>HOTEL CALIFORNIA</span><span>THE EAGLES</span></div>
-  </div>
-}
-function Artwork({className=''}:{className?:string}) {
-  return <div className={`artwork ${className}`}><div className="artwork-glow"/><div className="artwork-sun"/><div className="artwork-horizon"/><div className="artwork-grain"/><span className="artwork-word">AFTER<br/>HOURS</span><span className="artwork-sub">A NIGHT IN MOTION</span></div>
-}
-function Phone({screen='home',className='',interactive=false}:{screen?:Screen;className?:string;interactive?:boolean}) {
-  const [tab,setTab]=useState<Screen>(screen),[playing,setPlaying]=useState(true),[quality,setQuality]=useState('Balanced')
-  const active=interactive?tab:screen
-  return <div className={`phone-shell ${className}`}><div className="phone-frame">
-    <div className="phone-island"><span/></div><div className="phone-status"><span>9:41</span><span>◔ ◉ ▮ ↗</span></div>
-    <div className="phone-screen">
-      {active==='home'&&<div className="phone-content home-screen">
-        <div className="phone-brand"><b>REX<span className="brand-mark">_</span></b><div className="avatar">R</div></div>
-        <div className="greeting">Good evening,</div><h2>Threerex<span className="red-period">.</span></h2><p className="phone-muted">What are we listening to today?</p>
-        <div className="featured-card"><div className="feature-art"><Artwork/></div><div className="feature-overlay"><span className="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h3>After Hours</h3><p>The Weeknd</p><button className="play-pill" onClick={()=>setPlaying(!playing)}>{playing?<Pause size={13}/>:<Play size={13}/>} {playing?'Now playing':'Play now'}</button></div></div>
-        <div className="quick-grid"><div><Heart/><b>Liked Songs</b><small>2 saved tracks</small></div><div><ListMusic/><b>Your Playlists</b><small>0 collections</small></div></div>
-        <div className="phone-section-heading">Recently Played <span>See all ›</span></div><div className="mini-albums"><Artwork/><div className="mini-red">EAGLES<br/>LEGACY</div><div className="mini-gold">III</div></div>
-      </div>}
-      {active==='library'&&<div className="phone-content library-screen"><h2 className="phone-page-title">Library</h2><div className="phone-tabs"><b>Music</b><span>Playlists</span><span>Albums</span></div>
-        <div className="library-row"><div className="library-icon"><Heart/></div><div><b>Liked Songs</b><small>2 songs</small></div><ChevronRight/></div>
-        <div className="library-row"><div className="library-icon"><Disc3/></div><div><b>Recently Played</b><small>15 songs</small></div><ChevronRight/></div>
-        <h3 className="phone-section-heading">Your Playlists <span className="pink">＋ New</span></h3><div className="library-row"><div className="library-icon"><Disc3/></div><div><b>English</b><small>0 songs</small></div><MoreHorizontal/></div>
-      </div>}
-      {active==='lyrics'&&<div className="phone-lyrics"><div className="lyrics-art-backdrop"><Artwork/></div><div className="lyrics-phone-head"><ChevronLeft/><div><b>Hotel California</b><small>Eagles</small></div><Heart size={18}/></div><WordLyrics/>
-        <div className="phone-player-controls"><span>0:41</span><div className="tiny-progress"><i/></div><span>3:17</span><SkipBack/><button onClick={()=>setPlaying(!playing)}>{playing?<Pause/>:<Play/>}</button><SkipForward/></div>
-      </div>}
-      {active==='settings'&&<div className="phone-content settings-screen"><h2 className="phone-page-title">Settings</h2><div className="profile-row"><div className="avatar large">R</div><div><b>Threerex</b><small>REX profile</small></div><ChevronRight/></div><h3>Playback</h3>
-        <div className="settings-card"><div className="setting"><SlidersHorizontal/><div><b>Audio Quality</b><small>{quality}</small></div><ChevronRight/></div><div className="quality-options">{['Data saver','Balanced','High'].map(item=><button key={item} className={quality===item?'selected':''} onClick={()=>setQuality(item)}>{item}</button>)}</div><div className="setting"><AudioLines/><div><b>Playback behaviour</b><small>Autoplay and lyrics follow</small></div><ChevronRight/></div><div className="setting"><HeadphonesIcon/><div><b>Lyrics</b><small>Synced lyrics and karaoke display</small></div><span className="ready">Ready</span></div></div>
-      </div>}
-      {active==='search'&&<div className="phone-content search-screen"><h2 className="phone-page-title">Search</h2><p>Find songs, artists, albums and playlists.</p><div className="fake-search"><Search/> Songs, artists, albums...</div><div className="search-chips"><b>All</b><span>Songs</span><span>Artists</span></div><h3>Recent searches</h3>{['After Hours','The Weeknd','Hotel California','SZA'].map(item=><div className="search-result" key={item}><Search size={14}/>{item}<ChevronRight size={15}/></div>)}</div>}
+
+function PhoneMockup({
+  screen,
+  label,
+  className = '',
+  tilt = [3, -8, -4],
+}: {
+  screen: Screen
+  label: string
+  className?: string
+  tilt?: Tilt
+}) {
+  const spinRef = useRef<HTMLDivElement>(null)
+
+  const handleMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2
+    const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2
+    const target = event.currentTarget.querySelector<HTMLElement>('.mockup-tilt')
+    if (!target) return
+    target.style.transform =
+      'perspective(1400px) rotateX(' + (tilt[0] - y * 5) + 'deg) rotateY(' +
+      (tilt[1] + x * 8) + 'deg) rotateZ(' + (tilt[2] - x * 1.2) + 'deg)'
+  }
+
+  const resetTilt = (event: PointerEvent<HTMLDivElement>) => {
+    const target = event.currentTarget.querySelector<HTMLElement>('.mockup-tilt')
+    if (target) target.style.transform = ''
+  }
+
+  const spin = () => {
+    if (!spinRef.current) return
+    gsap.killTweensOf(spinRef.current)
+    gsap.set(spinRef.current, { rotationY: 0 })
+    gsap.to(spinRef.current, {
+      rotationY: 360,
+      duration: 1.35,
+      ease: 'power3.inOut',
+    })
+  }
+
+  return (
+    <div className={'mockup ' + className} onPointerMove={handleMove} onPointerLeave={resetTilt}>
+      <div className="mockup-tilt">
+        <div className="mockup-spin" ref={spinRef}>
+          <figure className="device-frame">
+            <img src={screens[screen]} alt={'REX ' + label + ' app screenshot'} draggable="false" />
+            <span className="device-glint" />
+          </figure>
+        </div>
+      </div>
+      <button className="device-turn" onClick={spin} aria-label={'Spin ' + label + ' device 360 degrees'}>
+        <RotateCw size={14} /><span>360°</span>
+      </button>
+      <span className="device-caption">{label}</span>
     </div>
-    <div className="phone-nav">{([['home',Home],['library',Library],['settings',Settings],['search',Search]] as const).map(([name,Icon])=><button key={name} className={active===name?'active':''} onClick={()=>interactive&&setTab(name)} aria-label={name}><Icon size={17}/></button>)}</div><div className="phone-home-indicator"/>
-  </div></div>
+  )
 }
-function HeadphonesIcon(){return <AudioLines/>}
-function Nav() {
-  const [open,setOpen]=useState(false)
-  return <header className="site-nav"><a className="wordmark" href="#top">REX<span>_</span></a><nav className={open?'nav-links open':'nav-links'}><a href="#experience" onClick={()=>setOpen(false)}>Experience</a><a href="#lyrics" onClick={()=>setOpen(false)}>Lyrics</a><a href="#details" onClick={()=>setOpen(false)}>Details</a></nav><a className="nav-cta" href="#download">Enter REX <ArrowUpRight size={15}/></a><button className="menu-toggle" onClick={()=>setOpen(!open)} aria-label="Toggle menu">{open?<X/>:<Menu/>}</button></header>
+
+const lyricLines = [
+  'Every little light becomes a skyline',
+  'Somewhere between the pulse and silence',
+  'The whole night opens up',
+  'Stay a little longer in the sound',
+]
+
+function LyricsMotion() {
+  const [active, setActive] = useState(0)
+  useEffect(() => {
+    const timer = window.setInterval(() => setActive(value => (value + 1) % lyricLines.length), 3000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="lyrics-motion">
+      <div className="lyrics-motion-head">
+        <span><i className="signal-dot" /> LIVE WORD FLOW</span>
+        <span>01:24 <b>/</b> 03:18</span>
+      </div>
+      <div className="lyrics-motion-lines" aria-live="polite">
+        {lyricLines.map((line, index) => (
+          <p className={index === active ? 'motion-line is-active' : 'motion-line'} key={line}>
+            {line.split(' ').map((word, wordIndex) => (
+              <span className="motion-word" key={word + wordIndex} style={{ animationDelay: wordIndex * 140 + 'ms' }}>
+                {word}
+              </span>
+            ))}
+          </p>
+        ))}
+      </div>
+      <div className="lyrics-motion-foot">
+        <span>WORD BY WORD</span>
+        <div className="lyric-progress"><i style={{ width: ((active + 1) / lyricLines.length * 100) + '%' }} /></div>
+        <AudioLines size={17} />
+      </div>
+    </div>
+  )
 }
-function App() {
-  const root=useRef<HTMLDivElement>(null),reduced=useReducedMotion()
-  useEffect(()=>{
-    if(!root.current||reduced)return
-    const ctx=gsap.context(()=>{
-      gsap.from('.hero-kicker,.hero-title,.hero-copy,.hero-actions',{y:28,opacity:0,duration:1,stagger:.12,ease:'power3.out'})
-      gsap.from('.hero-phone-main',{y:100,rotate:5,opacity:0,duration:1.35,delay:.25,ease:'power4.out'})
-      gsap.to('.hero-phone-side',{y:-24,duration:3.5,repeat:-1,yoyo:true,ease:'sine.inOut'})
-      gsap.to('.orbital-ring',{rotate:360,duration:70,repeat:-1,ease:'none'})
-      gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach(el=>gsap.from(el,{y:55,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 84%'}}))
-      gsap.from('.feature-phone',{y:90,rotate:-5,duration:1.15,ease:'power3.out',scrollTrigger:{trigger:'.experience-section',start:'top 70%'}})
-      gsap.to('.marquee-track',{xPercent:-25,duration:28,repeat:-1,ease:'none'})
-    },root)
-    return ()=>ctx.revert()
-  },[reduced])
-  return <div ref={root} className="site-shell"><Nav/><main id="top">
-    <section className="hero-section"><div className="hero-noise"/><div className="hero-orbit orbital-ring"><i/><i/><i/></div><div className="hero-grid">
-      <div className="hero-left"><div className="hero-kicker"><span className="live-dot"/> ANOTHER WAY TO LISTEN</div><h1 className="hero-title">Music<br/>without the<br/><em>noise.</em></h1><p className="hero-copy">A listening experience shaped around the details. Your library, your artwork, your rhythm — all in one place.</p><div className="hero-actions"><a href="#experience" className="button-primary">Explore REX <ArrowUpRight size={17}/></a><a href="#details" className="text-link">Discover the details <ArrowDown size={15}/></a></div><div className="hero-meta"><span>01 — THE LISTENING EXPERIENCE</span><span>SCROLL TO EXPLORE ↓</span></div></div>
-      <div className="hero-visual"><div className="hero-light"/><div className="hero-phone-side"><Phone screen="lyrics"/></div><div className="hero-phone-main"><Phone screen="home"/></div><div className="floating-label label-top"><AudioLines size={14}/> SOUND IN SYNC</div><div className="floating-label label-bottom"><span className="live-dot"/> MADE TO MOVE</div><div className="visual-index">REX / 001</div></div>
-    </div><div className="hero-bottom-line"><span>BUILT FOR THE WAY YOU LISTEN</span><span>SCROLL TO FEEL IT <ArrowDown size={12}/></span></div></section>
-    <section className="manifesto-section" data-reveal><div className="section-index">[ 01 / THE IDEA ]</div><p className="manifesto">The best listening experience isn't louder. It's <span>closer.</span></p><div className="manifesto-foot"><span>LESS DISTRACTION. MORE CONNECTION.</span><p>REX brings the parts of music you love into focus — from the first note to the last word.</p></div></section>
-    <section className="experience-section" id="experience"><div className="section-top" data-reveal><div className="section-index">[ 02 / THE PLAYER ]</div><span className="section-note">A familiar feeling. A different kind of focus.</span></div><div className="experience-layout"><div className="experience-copy" data-reveal><span className="eyebrow">MADE FOR THE MOMENT</span><h2>Everything<br/>in its <em>right place.</em></h2><p>A player that puts the music first. Album artwork sets the mood, controls stay within reach, and the interface gives every track room to breathe.</p><div className="spec-list"><div><span>01</span><b>Artwork that takes the stage</b></div><div><span>02</span><b>Controls that stay out of the way</b></div><div><span>03</span><b>A library that feels like yours</b></div></div></div><div className="experience-device"><div className="device-halo"/><div className="feature-phone"><Phone screen="home" interactive/></div><div className="device-caption">01 / HOME — YOUR SPACE</div></div></div></section>
-    <section className="lyrics-section" id="lyrics"><div className="lyrics-backlight"/><div className="section-index" data-reveal>[ 03 / IN EVERY WORD ]</div><div className="lyrics-layout"><div className="lyrics-copy-block" data-reveal><span className="eyebrow">DON'T JUST HEAR IT</span><h2>Feel every<br/><em>word.</em></h2><p>Lyrics that move with the music. A live, word-by-word preview that brings you closer to the song instead of pulling you out of it.</p><div className="lyric-footnote"><AudioLines size={16}/> SYNCHRONIZED. IN THE MOMENT.</div></div><div className="lyrics-device-wrap"><div className="lyrics-device"><Phone screen="lyrics"/></div><div className="lyrics-sticker">LET THE MUSIC<br/>SAY IT FOR YOU.</div></div></div><div className="lyrics-bottom-rule"><span>LYRICS / LIVE PREVIEW</span><span>WORD BY WORD <ArrowUpRight size={13}/></span></div></section>
-    <section className="library-section" data-reveal><div className="section-index">[ 04 / YOUR COLLECTION ]</div><div className="library-layout"><div><span className="eyebrow">ALL YOUR MUSIC, IN ONE PLACE</span><h2>A little more<br/><em>personal.</em></h2><p>Keep the songs you love close. Move between your music, playlists, albums and artists without losing your place.</p><div className="library-tags"><span>LIKED SONGS</span><span>PLAYLISTS</span><span>ALBUMS</span><span>ARTISTS</span></div></div><div className="library-device"><Phone screen="library"/></div></div></section>
-    <section className="details-section" id="details"><div className="section-top" data-reveal><div className="section-index">[ 05 / THE LITTLE THINGS ]</div><span className="section-note">The details make the difference.</span></div><div className="detail-grid"><article data-reveal><div className="detail-icon"><SlidersHorizontal/></div><span>01 / QUALITY</span><h3>Your sound.<br/>Your setting.</h3><p>Choose the listening quality that fits the moment and your connection.</p></article><article data-reveal><div className="detail-icon"><Heart/></div><span>02 / COLLECTION</span><h3>Keep close<br/>what you love.</h3><p>Liked tracks and personal playlists make the experience feel like yours.</p></article><article data-reveal><div className="detail-icon"><AudioLines/></div><span>03 / FLOW</span><h3>Stay with<br/>the music.</h3><p>Autoplay and synced lyrics keep the listening experience moving.</p></article></div><div className="settings-showcase"><div className="settings-copy"><span className="eyebrow">A PERSONAL TOUCH</span><h2>Make it<br/><em>yours.</em></h2><p>Small controls. Thoughtful choices. A listening space that adapts to you.</p></div><div className="settings-device"><Phone screen="settings"/></div></div></section>
-    <section className="closing-section" id="download"><div className="closing-glow"/><div className="section-index" data-reveal>[ 06 / YOUR NEXT LISTEN ]</div><div className="closing-content" data-reveal><div className="closing-mark">REX<span>_</span></div><h2>Listen<br/><em>different.</em></h2><p>Your music. Your way.</p><a href="https://github.com/rajlifyXD/Rex-music-showcase" target="_blank" rel="noreferrer" className="button-primary">Follow the build <ArrowUpRight size={17}/></a></div><div className="closing-bottom"><span>REX MUSIC / INDEPENDENT LISTENING</span><span>MADE WITH INTENTION. © 2026</span></div></section>
-  </main><footer className="site-footer"><a className="wordmark" href="#top">REX<span>_</span></a><span>Music without the noise.</span><a href="#top">BACK TO TOP ↑</a></footer></div>
+
+function Navigation() {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return (
+    <header className="navigation">
+      <a href="#top" className="brand-lockup" aria-label="REX home">
+        <span className="brand-word">REX</span><span className="brand-bar" />
+      </a>
+      <nav className={open ? 'nav-links is-open' : 'nav-links'}>
+        <a href="#player" onClick={close}>The player</a>
+        <a href="#lyrics" onClick={close}>Lyrics</a>
+        <a href="#library" onClick={close}>Your library</a>
+        <a href="#details" onClick={close}>The details</a>
+      </nav>
+      <a className="nav-action" href="#discover">Meet REX <ArrowUpRight size={15} /></a>
+      <button className="menu-button" onClick={() => setOpen(!open)} aria-label="Toggle navigation">
+        {open ? <X size={20} /> : <Menu size={20} />}
+      </button>
+    </header>
+  )
 }
-export default App
+
+export default function App() {
+  const root = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!root.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const ctx = gsap.context(() => {
+      gsap.from('.hero-copy > *', {
+        y: 28, opacity: 0, duration: 1, stagger: 0.11, ease: 'power3.out',
+      })
+      gsap.from('.hero-art-stage .mockup', {
+        y: 65, opacity: 0, rotate: 2, duration: 1.25, stagger: 0.16,
+        delay: 0.18, ease: 'power4.out',
+      })
+      gsap.utils.toArray<HTMLElement>('.reveal').forEach(element => {
+        gsap.from(element, {
+          y: 42, opacity: 0, duration: 0.9, ease: 'power3.out',
+          scrollTrigger: { trigger: element, start: 'top 84%' },
+        })
+      })
+      gsap.to('.scene-orbit', {
+        rotate: 360, duration: 85, repeat: -1, ease: 'none',
+        transformOrigin: '50% 50%',
+      })
+      gsap.to('.ambient-glow', {
+        scale: 1.12, opacity: 0.8, duration: 5, repeat: -1, yoyo: true, ease: 'sine.inOut',
+      })
+    }, root)
+    return () => ctx.revert()
+  }, [])
+
+  return (
+    <div className="site" ref={root}>
+      <Navigation />
+      <main id="top">
+        <section className="hero">
+          <div className="hero-paper-grain" />
+          <div className="hero-content">
+            <div className="hero-copy">
+              <div className="eyebrow"><span className="eyebrow-mark" /> A DIFFERENT WAY TO LISTEN</div>
+              <h1>Stay with<br />the <em>feeling.</em></h1>
+              <p className="hero-description">
+                Your music, your space, your own little world. REX brings the details
+                of listening back into focus.
+              </p>
+              <div className="hero-buttons">
+                <a href="#player" className="button-solid">Explore REX <ArrowUpRight size={16} /></a>
+                <a href="#lyrics" className="button-understated">Hear the difference <ArrowDown size={14} /></a>
+              </div>
+              <div className="hero-smallprint">
+                <span>PERSONAL LIBRARY</span><i /><span>SYNCED LYRICS</span><i /><span>MADE TO FEEL</span>
+              </div>
+            </div>
+
+            <div className="hero-art-stage">
+              <img className="hero-landscape" src="/media/scene-red-hour.svg" alt="" />
+              <div className="scene-orbit"><span /><span /><span /></div>
+              <div className="ambient-glow" />
+              <PhoneMockup screen="library" label="YOUR LIBRARY" className="hero-phone-back" tilt={[-2, 11, 5]} />
+              <PhoneMockup screen="home" label="THE HOME SCREEN" className="hero-phone-front" tilt={[2, -10, -5]} />
+              <div className="hero-scene-note">
+                <span className="note-kicker">THE REX LISTENING ROOM</span>
+                <b>01<span>/</span>05</b>
+                <span className="note-rule" />
+                <span className="note-sub">A LITTLE CLOSER<br />TO THE MUSIC.</span>
+              </div>
+              <span className="scene-coordinate">A NEW WAY TO LISTEN · REX 001</span>
+            </div>
+          </div>
+          <div className="hero-footer">
+            <span>BUILT AROUND THE WAY YOU LISTEN</span>
+            <a href="#player">SCROLL TO EXPLORE <ArrowDown size={13} /></a>
+          </div>
+        </section>
+
+        <section className="intro-band reveal">
+          <div className="intro-index">[ REX / THE IDEA ]</div>
+          <p>Music isn't background.<br /><em>It's where you go.</em></p>
+          <div className="intro-aside">
+            A thoughtful player for the moments when a song becomes more than a song.
+            No noise around it. Just the parts that matter.
+          </div>
+        </section>
+
+        <section className="player-section" id="player">
+          <div className="section-heading reveal">
+            <span className="section-index">01 — THE PLAYER</span>
+            <span className="section-side-note">A familiar home. A more considered feeling.</span>
+          </div>
+          <div className="player-layout">
+            <div className="player-copy reveal">
+              <span className="micro-label">YOUR MUSIC, AT A GLANCE</span>
+              <h2>A home for<br />every <em>sound.</em></h2>
+              <p>Pick up where you left off, revisit the tracks you love, and move through your collection without losing the moment.</p>
+              <div className="detail-list">
+                <div><span>01</span><b>Pick up where you left off</b><ArrowUpRight size={14} /></div>
+                <div><span>02</span><b>Keep favourites close</b><ArrowUpRight size={14} /></div>
+                <div><span>03</span><b>Make room for the next song</b><ArrowUpRight size={14} /></div>
+              </div>
+            </div>
+            <div className="player-visual reveal">
+              <div className="paper-disc"><Disc3 size={210} strokeWidth={0.55} /></div>
+              <PhoneMockup screen="home" label="HOME / 01" className="player-phone" tilt={[4, -11, 4]} />
+              <span className="visual-caption">A SMALL WINDOW INTO YOUR WORLD.</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="lyrics-section" id="lyrics">
+          <div className="lyrics-atmosphere" />
+          <div className="section-heading light reveal">
+            <span className="section-index">02 — IN EVERY WORD</span>
+            <span className="section-side-note">Let the song say a little more.</span>
+          </div>
+          <div className="lyrics-layout">
+            <div className="lyrics-copy reveal">
+              <span className="micro-label">STAY IN THE MOMENT</span>
+              <h2>Some words<br />just <em>stay.</em></h2>
+              <p>Synced lyrics give the words their own space. Follow the line, feel the timing, and stay with the song.</p>
+              <div className="lyrics-feature"><AudioLines size={18} /><span>LIVE, WORD-BY-WORD LYRIC FLOW</span></div>
+            </div>
+            <div className="lyrics-device reveal">
+              <div className="lyrics-device-glow" />
+              <PhoneMockup screen="lyrics" label="THE PLAYER / LYRICS" className="lyrics-phone" tilt={[1, 8, -4]} />
+            </div>
+            <div className="lyrics-demo-wrap reveal">
+              <div className="demo-topline"><span>AN EXPRESSION OF SYNC</span><span>DEMO / 001</span></div>
+              <LyricsMotion />
+              <p className="demo-note">An original motion study inspired by the REX lyrics experience.</p>
+            </div>
+          </div>
+          <div className="lyrics-bottomline"><span>THE SPACE BETWEEN NOTES</span><span>REX / LYRICS <ArrowUpRight size={13} /></span></div>
+        </section>
+
+        <section className="library-section" id="library">
+          <div className="section-heading reveal">
+            <span className="section-index">03 — YOUR COLLECTION</span>
+            <span className="section-side-note">All the things you come back to.</span>
+          </div>
+          <div className="library-layout">
+            <div className="library-copy reveal">
+              <span className="micro-label">A PLACE FOR YOUR ROTATION</span>
+              <h2>Keep what<br />moves <em>you.</em></h2>
+              <p>Liked songs, playlists, albums and artists. Your collection stays yours, ready whenever the mood changes.</p>
+              <div className="collection-pills">
+                <span><Heart size={14} /> LIKED SONGS</span>
+                <span><Library size={14} /> PLAYLISTS</span>
+                <span><Disc3 size={14} /> ALBUMS</span>
+                <span><Search size={14} /> SEARCH</span>
+              </div>
+            </div>
+            <div className="library-collage reveal">
+              <PhoneMockup screen="library" label="LIBRARY / 02" className="library-phone-main" tilt={[3, -8, -3]} />
+              <PhoneMockup screen="search" label="SEARCH / 03" className="library-phone-side" tilt={[-1, 12, 5]} />
+              <span className="collage-stamp">MADE PERSONAL<br /><b>BY DESIGN.</b></span>
+            </div>
+          </div>
+        </section>
+
+        <section className="settings-section" id="details">
+          <div className="section-heading reveal">
+            <span className="section-index">04 — THE DETAILS</span>
+            <span className="section-side-note">The little things make it yours.</span>
+          </div>
+          <div className="settings-layout">
+            <div className="settings-copy reveal">
+              <span className="micro-label">YOUR LISTENING, YOUR CALL</span>
+              <h2>Make it<br /><em>personal.</em></h2>
+              <p>Choose the quality that suits the moment, set the way playback behaves, and make the lyrics feel right to you.</p>
+              <div className="settings-points">
+                <div><SlidersHorizontal size={19} /><span><b>Audio quality</b><small>Data saver, Balanced or High</small></span></div>
+                <div><AudioLines size={19} /><span><b>Playback behaviour</b><small>Autoplay and lyrics follow</small></span></div>
+                <div><Settings2 size={19} /><span><b>Lyrics display</b><small>A live preview with a size that suits you</small></span></div>
+              </div>
+            </div>
+            <div className="settings-device reveal">
+              <div className="settings-shape shape-one" />
+              <div className="settings-shape shape-two" />
+              <PhoneMockup screen="settings" label="SETTINGS / 04" className="settings-phone" tilt={[2, -10, 4]} />
+            </div>
+          </div>
+        </section>
+
+        <section className="discover-section" id="discover">
+          <div className="discover-art" />
+          <div className="discover-content reveal">
+            <div className="discover-overline"><Sparkles size={15} /> THE NEXT LISTEN STARTS HERE</div>
+            <div className="discover-wordmark">REX<span>_</span></div>
+            <h2>Stay with<br /><em>the feeling.</em></h2>
+            <p>Your music. Your way.</p>
+            <a href="https://github.com/rajlifyXD/Rex-music-showcase" target="_blank" rel="noreferrer" className="button-light">
+              Follow the build <ArrowUpRight size={16} />
+            </a>
+          </div>
+          <div className="discover-footer"><span>REX MUSIC / INDEPENDENT LISTENING</span><span>MADE WITH INTENTION · 2026</span></div>
+        </section>
+      </main>
+      <footer className="site-footer">
+        <a href="#top" className="brand-lockup"><span className="brand-word">REX</span><span className="brand-bar" /></a>
+        <span>Music, in a different light.</span>
+        <a href="#top">BACK TO THE TOP ↑</a>
+      </footer>
+    </div>
+  )
+}

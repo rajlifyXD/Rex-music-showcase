@@ -1,26 +1,26 @@
 # REX — Music Showcase
 
-A cinematic, experimental showcase website for REX Music.
+A standalone, editorial showcase for REX Music.
 
 ## Stack
 - React + TypeScript + Vite
 - GSAP + ScrollTrigger
 - Lucide icons
-- Custom CSS visual system
+- CSS 3D device mockups with pointer tilt and 360° spin interaction
 
-## Getting started
+## Run locally
 ```bash
 npm install
 npm run dev
 ```
 
-## Build
+## Production build
 ```bash
 npm run build
 npm run preview
 ```
 
-## Project notes
-The showcase is intentionally separate from the REX music player. It uses original HTML/CSS device mockups and demo content; supplied product screenshots and approved campaign media can be added under `public/media` as they are finalized.
+## Design direction
+A warm dusk-toned visual system with a red celestial landscape, editorial typography, and actual REX app screenshots inside the phone mockups. The lyrics motion panel uses original demo copy; it is not presented as synced to live playback.
 
-No playback backend, authentication, cookies, or production player code belongs in this repository.
+This repository is separate from the production REX music player. No playback backend, authentication, cookies, or player source code is included.
