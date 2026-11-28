@@ -302,7 +302,7 @@ function CollectionSection() {
               style={{ height: (13 + Math.abs(Math.sin(index * .63) * Math.cos(index * .19)) * 68) + '%' }}
             />)}
           </div>
-          <button className="rex-autoplay" onClick={() => setAutoplay(value => !value)}> onClick={() => setAutoplay(value => !value)}>
+          <button className="rex-autoplay" onClick={() => setAutoplay(value => !value)}>
             <span><b>Autoplay</b><small>Keep the music going</small></span>
             <i className={autoplay ? 'on' : ''}><em/></i>
           </button>
